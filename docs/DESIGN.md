@@ -62,7 +62,7 @@ Defined by role, not by number, so the same object cannot drift apart between vi
 
 | Token | Value | Applies to |
 |---|---|---|
-| `event` | 4 | Event pills in month, week, day, agenda, all-day strip — **all of them** |
+| `event` | 6 | Event pills in month, week, day, agenda, all-day strip — **all of them** |
 | `field` | 8 | Text fields, list rows, small cards, popovers |
 | `sheet` | 20 | Modals, bottom sheets, day preview |
 | `full` | pill | Buttons, chips, FAB |
@@ -160,7 +160,8 @@ The one object all three clients draw, and the one most likely to drift.
 
 | | Rule |
 |---|---|
-| Radius | `event` (4) everywhere |
+| Radius | `event` (6) everywhere |
+| Fill | A tint of the event colour (≈18 % over the background) with a dot in the full colour; text in the theme's text colour, never white-on-colour |
 | All-day | Own strip above the time grid, packed into lanes |
 | Timed, overlapping | **Side by side, never stacked.** Android's week and day views currently draw every event at full column width, so one of two 10:00 meetings is completely invisible (`TimeGridView.kt:156-169`) |
 | Overflow | `+N` when the lane count is exceeded, with a way to see the rest |

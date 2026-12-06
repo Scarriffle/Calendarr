@@ -105,11 +105,11 @@
   /* Radii by role, not by number, so one object cannot drift between views.
      --radius and --radius-sm stay as aliases: 21 call sites still use them
      and move over with the rest of the literals. */
-  --radius-event: 4px;    /* event pills, in every view */
+  --radius-event: 6px;    /* event pills, in every view */
   --radius-field: 8px;    /* fields, rows, small cards, popovers */
   --radius-sheet: 20px;   /* modals, bottom sheets, day preview */
   --radius-full: 999px;   /* buttons, chips, FAB */
-  --radius-sm: var(--radius-event);
+  --radius-sm: 4px;       /* was the event radius; kept so the 21 aliases stay put */
   --radius: var(--radius-field);
 
   /* Three elevations. 2 and 3 are the two values already in use, so the
@@ -1067,8 +1067,8 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 .mop-bar {
   display: block;
   margin: 2px 8px; padding: 3px 8px;
-  border-radius: 4px;
-  font-size: 11px; font-weight: 500; color: #fff;
+  border-radius: var(--radius-event);
+  font-size: 11px; font-weight: 500;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   cursor: pointer;
 }
@@ -1120,7 +1120,7 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
   font-size: 22px; font-weight: 400; color: var(--text-2);
   width: 44px; height: 44px;
   display: flex; align-items: center; justify-content: center;
-  border-radius: 50%; margin: 2px auto;
+  border-radius: 12px; margin: 2px auto;
 }
 .week-day-header.today .day-num {
   background: var(--today-color);
@@ -1138,7 +1138,7 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
   position: absolute;
   height: 18px; line-height: 18px;
   font-size: 11px; font-weight: 500;
-  padding: 0 6px; border-radius: 3px;
+  padding: 0 6px; border-radius: var(--radius-event);
   cursor: pointer; pointer-events: all;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
@@ -1146,7 +1146,7 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 .allday-span.past { opacity: .45; }
 .allday-span.continues-left  { border-top-left-radius: 0;  border-bottom-left-radius: 0;  padding-left: 3px; }
 .allday-span.continues-right { border-top-right-radius: 0; border-bottom-right-radius: 0; padding-right: 3px; }
-.allday-span.multiday-timed  { opacity: .88; border-left: 3px solid rgba(255,255,255,.4); }
+.allday-span.multiday-timed  { opacity: .88; }
 .col-span-tint { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
 
 /* Time grid */
@@ -1187,12 +1187,26 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
   background: var(--accent);
 }
 
+/* Event tile (redesign 12/2026): a tint of the event colour with a dot in the
+   full colour, instead of a solid block with white text. Readable in light and
+   dark themes alike, because the text is the theme's own. The views pass the
+   colour in as --ev. */
+.timed-event, .allday-span, .month-span-event, .mop-bar {
+  background: color-mix(in srgb, var(--ev, var(--primary)) 18%, var(--bg-app));
+  color: var(--text-1);
+}
+.timed-event .ev-title::before, .allday-span::before, .month-span-event::before, .mop-bar::before {
+  content: ''; display: inline-block; flex-shrink: 0;
+  width: 7px; height: 7px; border-radius: 50%; margin-right: 5px;
+  background: var(--ev, var(--primary)); vertical-align: middle;
+}
+.timed-event .ev-time, .timed-event .ev-loc { color: var(--text-2); opacity: 1; }
+
 /* Timed events */
 .timed-event {
-  position: absolute; border-radius: 4px;
-  padding: 2px 4px; cursor: pointer; overflow: hidden;
+  position: absolute; border-radius: var(--radius-event);
+  padding: 3px 6px; cursor: pointer; overflow: hidden;
   font-size: 11px; font-weight: 500;
-  border-left: 3px solid rgba(0,0,0,.25);
   transition: filter var(--transition);
   z-index: 3;
 }
@@ -1963,10 +1977,10 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 .month-span-event {
   position: absolute;
   height: 18px; line-height: 18px;
-  border-radius: 3px; padding: 0 6px;
+  border-radius: var(--radius-event); padding: 0 6px;
   font-size: 11px; font-weight: 500;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  cursor: pointer; color: #fff;
+  cursor: pointer;
   transition: filter var(--transition);
   box-sizing: border-box;
   pointer-events: all;

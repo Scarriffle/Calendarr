@@ -148,8 +148,10 @@ export function applyTheme(settings) {
   const away = (hex, amount) => shadeHex(hex, amount * dir);
 
   root.style.setProperty('--text-1', textColor);
-  root.style.setProperty('--text-2', shadeHex(textColor, -0.25));
-  root.style.setProperty('--text-3', shadeHex(textColor, -0.55));
+  // Dimmer text moves toward the background: darker on dark, lighter on light.
+  // The light amounts are smaller so --text-3 still reaches 4.5:1 on a light ground.
+  root.style.setProperty('--text-2', shadeHex(textColor, dir > 0 ? -0.25 : 0.22));
+  root.style.setProperty('--text-3', shadeHex(textColor, dir > 0 ? -0.55 : 0.38));
 
   root.style.setProperty('--border',       lineColor);
   root.style.setProperty('--border-light', shadeHex(lineColor, -0.25));

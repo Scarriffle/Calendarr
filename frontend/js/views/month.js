@@ -117,7 +117,7 @@ export function renderMonth(container, currentDate, events, onDayClick, onEventC
         : `<span class="month-event-time">${escHtml(fmtTime(new Date(ev.start)))}</span> ${icon}${titleEsc}`;
       eventsHtml += `<div class="month-span-event ${pastCls} ${cL} ${cR}"
         data-id="${ev.id}" data-url="${escAttr(ev.url)}"
-        style="left:${leftPct.toFixed(3)}%;width:${widthPct.toFixed(3)}%;top:${topPx}px;background:${color}"
+        style="left:${leftPct.toFixed(3)}%;width:${widthPct.toFixed(3)}%;top:${topPx}px;--ev:${color}"
         title="${escAttr(eventTitle(ev))}">${labelHtml}</div>`;
     });
 
@@ -292,7 +292,7 @@ function showOverflowPopup(anchor, date, events, onEventClick) {
       bar.className = 'mop-bar'
         + (continuesLeft  ? ' continues-left'  : '')
         + (continuesRight ? ' continues-right' : '');
-      bar.style.background = color;
+      bar.style.setProperty('--ev', color);
       bar.innerHTML = (ev.is_birthday ? birthdayIconSvg() : '') + escHtml(eventTitle(ev));
       bar.addEventListener('click', e => {
         e.stopPropagation();

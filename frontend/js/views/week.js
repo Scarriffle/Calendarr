@@ -81,7 +81,7 @@ export function renderWeek(container, currentDate, events, onSlotClick, onEventC
       : eventTitle(ev);
     const icon = ev.is_birthday ? birthdayIconSvg() : '';
     return `<div class="allday-span ${pastCls} ${multiCls} ${cL} ${cR}"
-      style="left:calc(${left.toFixed(2)}% + 1px);width:calc(${width.toFixed(2)}% - 2px);top:${top}px;background:${color};color:#fff"
+      style="left:calc(${left.toFixed(2)}% + 1px);width:calc(${width.toFixed(2)}% - 2px);top:${top}px;--ev:${color}"
       data-id="${ev.id}" data-url="${escAttr(ev.url)}" title="${escAttr(eventTitle(ev))}">${icon}${escHtml(label)}</div>`;
   }).join('');
 
@@ -132,7 +132,7 @@ export function renderWeek(container, currentDate, events, onSlotClick, onEventC
       const locHtml = (!isShort && ev.location) ? `<div class="ev-loc">${escHtml(ev.location)}</div>` : '';
       const icon = ev.is_birthday ? birthdayIconSvg() : '';
       return `<div class="timed-event ${pastCls} ${shortCls}"
-        style="top:${top}px;height:${height}px;left:${left}%;width:${width}%;background:${color};color:#fff"
+        style="top:${top}px;height:${height}px;left:${left}%;width:${width}%;--ev:${color}"
         data-id="${ev.id}" data-url="${escAttr(ev.url)}" title="${escAttr(eventTitle(ev))}">
         <div class="ev-time">${startStr}</div>
         <div class="ev-title">${icon}${escHtml(eventTitle(ev))}</div>
