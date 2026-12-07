@@ -23,6 +23,8 @@ struct CalendarHostView: View {
     @AppStorage("defaultView")  private var defaultView = "month"
     // Opt-in: empty keeps the translucent `.bar` material; a hex tints the top bar.
     @AppStorage("surfaceColor") private var surfaceHex = ""
+    // Segment/pill fill behind the view dropdown (tokens: color.<mode>.segment).
+    @AppStorage("segmentColor") private var segmentHex = "#232428"
     // Device-local: hide the hamburger (drawer then opens only via edge-swipe).
     @AppStorage("hideMenuButton") private var hideMenuButton = false
 
@@ -240,42 +242,98 @@ struct CalendarHostView: View {
     /// Shared bar contents (chevrons / today / title / group / view / filter / menu).
     /// Used by both the flat and the glass top bar so the inline title — which
     /// updates reliably on month change — is identical in both modes.
+    /// Top bar: the hamburger on the left, "Today" and the view dropdown on the
+    /// right. No gear here and no bottom tab bar — navigation lives in the side
+    /// menu (docs/REDESIGN-APPS.md, "Handy"). The period title is NOT in this
+    /// row; it gets its own full-width line below.
     @ViewBuilder private var barContents: some View {
-        HStack(spacing: 0) {
-            // Menu (hamburger) on the left — the drawer opens from the left.
-            if !hideMenuButton { menuButton.padding(.leading, 2) }
-            HStack(spacing: 2) {
+        HStack(spacing: Theme.Space.sm) {
+            if !hideMenuButton { menuButton }
+            Spacer(minLength: Theme.Space.sm)
+            Button(L10n.t("nav.today", appLang)) { store.moveToToday() }
+                .font(Theme.font(Theme.TypeSize.bodyLarge, .semibold))
+                .lineLimit(1).fixedSize()
+            viewMenu
+        }
+        .padding(.horizontal, Theme.Space.sm)
+        .frame(height: 48)
+    }
+
+    /// Which views the dropdown offers. Quarter only where there is room for it
+    /// (iPad, Mac and web); the view currently shown is always listed, so a
+    /// quarter carried over from a wide window can still be left behind.
+    private var viewOptions: [CalViewType] {
+        var opts: [CalViewType] = [.day, .week, .month]
+        if containerWidth >= 700 { opts.append(.quarter) }
+        opts.append(.agenda)
+        if !opts.contains(store.viewType) { opts.append(store.viewType) }
+        return opts
+    }
+
+    /// The view switcher: current view plus a chevron, the menu marking the
+    /// active entry. A dropdown, not a segmented control and not a tab bar.
+    private var viewMenu: some View {
+        Menu {
+            ForEach(viewOptions, id: \.self) { vt in
+                Button { store.viewType = vt } label: {
+                    if store.viewType == vt {
+                        Label(vt.label(appLang), systemImage: "checkmark")
+                    } else {
+                        Text(vt.label(appLang))
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: Theme.Space.xs) {
+                Text(store.viewType.label(appLang))
+                    .font(Theme.font(Theme.TypeSize.bodyLarge, .semibold))
+                    .lineLimit(1)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 11, weight: .semibold))
+            }
+            .padding(.horizontal, Theme.Space.md)
+            .padding(.vertical, 7)
+            .background(Color(hex: segmentHex), in: Capsule())
+        }
+        .accessibilityLabel(L10n.t("view.change", appLang))
+    }
+
+    /// The period title on its own line, full width, so a long month name is
+    /// never cut off. Prev/next sit on the right; Agenda has no period to step
+    /// through, so it gets no arrows.
+    @ViewBuilder private var titleBar: some View {
+        HStack(spacing: Theme.Space.xs) {
+            Text(titleString)
+                .font(Theme.font(Theme.TypeSize.headline, .bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Spacer(minLength: Theme.Space.sm)
+            if store.viewType != .agenda {
                 Button { store.navigatePrev() } label: {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 17, weight: .medium))
+                        .font(.system(size: 17, weight: .semibold))
                         .frame(width: 36, height: 36)
                 }
                 .accessibilityLabel(L10n.t("nav.prev", appLang))
                 Button { store.navigateNext() } label: {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 17, weight: .medium))
+                        .font(.system(size: 17, weight: .semibold))
                         .frame(width: 36, height: 36)
                 }
                 .accessibilityLabel(L10n.t("nav.next", appLang))
             }
-            .padding(.leading, hideMenuButton ? 6 : 0)
-            Spacer(minLength: 6)
-            Text(titleString)
-                .font(.headline)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .layoutPriority(1)
-            Spacer(minLength: 6)
-            Button(L10n.t("nav.today", appLang)) { store.moveToToday() }
-                .font(.callout).padding(.horizontal, 6)
-                .lineLimit(1).fixedSize()
-                .padding(.trailing, 4)
         }
-        .frame(height: 48)
+        .padding(.leading, Theme.Space.lg)
+        .padding(.trailing, Theme.Space.sm)
+        .padding(.bottom, Theme.Space.sm)
     }
 
     private var topBar: some View {
-        barContents.background(
+        VStack(spacing: 0) {
+            barContents
+            titleBar
+        }
+        .background(
             surfaceHex.isEmpty ? AnyShapeStyle(Material.bar) : AnyShapeStyle(Color(hex: surfaceHex))
         )
     }

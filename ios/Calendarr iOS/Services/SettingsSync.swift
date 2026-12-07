@@ -23,6 +23,7 @@ enum SettingsSync {
     static let keyToDefaults: [String: String] = [
         "default_view": "defaultView",
         "week_start_day": "weekStartDay",
+        "theme_mode": "themeMode",
         "dim_past_events": "dimPastEvents",
         "hour_height": "hourHeight",
         "default_event_duration_minutes": "defaultEventDurationMinutes",
@@ -110,6 +111,7 @@ enum SettingsSync {
     /// Build an AppSettings snapshot from local UserDefaults.
     static func currentSettings() -> AppSettings {
         var s = AppSettings()
+        s.themeMode         = str("themeMode",         "system")
         s.primaryColor      = str("primaryColor",      "#4285f4")
         s.accentColor       = str("accentColor",       "#ea4335")
         s.todayColor        = str("todayColor",        "#4285f4")
@@ -138,6 +140,7 @@ enum SettingsSync {
         switch key {
         case "default_view":                    dst.defaultView = src.defaultView
         case "week_start_day":                  dst.weekStartDay = src.weekStartDay
+        case "theme_mode":                      dst.themeMode = src.themeMode
         case "dim_past_events":                 dst.dimPastEvents = src.dimPastEvents
         case "hour_height":                     dst.hourHeight = src.hourHeight
         case "default_event_duration_minutes":  dst.defaultEventDurationMinutes = src.defaultEventDurationMinutes
@@ -164,6 +167,7 @@ enum SettingsSync {
         switch key {
         case "default_view":                    d.set(s.defaultView, forKey: "defaultView")
         case "week_start_day":                  d.set(s.weekStartDay, forKey: "weekStartDay")
+        case "theme_mode":                      d.set(s.themeMode, forKey: "themeMode")
         case "dim_past_events":                 d.set(s.dimPastEvents, forKey: "dimPastEvents")
         case "hour_height":                     d.set(s.hourHeight, forKey: "hourHeight")
         case "default_event_duration_minutes":  d.set(s.defaultEventDurationMinutes, forKey: "defaultEventDurationMinutes")

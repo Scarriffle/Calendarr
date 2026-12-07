@@ -11,6 +11,7 @@ struct SettingsView: View {
     @AppStorage("todayColor")        private var todayHex = "#4285F4"
     @AppStorage("textColor")         private var textHex = "#FFFFFF"
     @AppStorage("backgroundColor")   private var bgHex = "#000000"
+    @AppStorage("themeMode")         private var themeModeRaw = Theme.Mode.system.rawValue
     @AppStorage("lineColor")         private var lineHex = "#3A3A52"
     // Device-local top-bar/surface colour. Empty = translucent .bar material.
     @AppStorage("surfaceColor")      private var surfaceHex = ""
@@ -388,6 +389,22 @@ struct SettingsView: View {
 
     var farbenSection: some View {
         Section(L10n.t("settings.colors", appLang)) {
+            HStack(spacing: 12) {
+                syncIcon("theme_mode")
+                Text(L10n.t("settings.theme_mode", appLang))
+                Spacer()
+                Picker("", selection: $themeModeRaw) {
+                    Text(L10n.t("theme_mode.system", appLang)).tag(Theme.Mode.system.rawValue)
+                    Text(L10n.t("theme_mode.light",  appLang)).tag(Theme.Mode.light.rawValue)
+                    Text(L10n.t("theme_mode.dark",   appLang)).tag(Theme.Mode.dark.rawValue)
+                    Text(L10n.t("theme_mode.manual", appLang)).tag(Theme.Mode.manual.rawValue)
+                }
+                .pickerStyle(.menu).labelsHidden()
+            }
+            if !themeMode.colorsEditable {
+                Text(L10n.t("settings.colors.managed", appLang))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
             colorRow("primary_color",       "primaryColor",      L10n.t("settings.color.primary",    appLang), $primaryHex)
             colorRow("accent_color",        "accentColor",       L10n.t("settings.color.accent",     appLang), $accentHex)
             colorRow("today_color",         "todayColor",        L10n.t("settings.color.today",      appLang), $todayHex)
@@ -397,7 +414,10 @@ struct SettingsView: View {
             colorRow("month_divider_color", "monthDividerColor", L10n.t("settings.color.divider",    appLang), $dividerHex)
             colorRow("month_label_color",   "monthLabelColor",   L10n.t("settings.color.label",      appLang), $labelHex)
         }
+        .disabled(!themeMode.colorsEditable)
     }
+
+    private var themeMode: Theme.Mode { Theme.Mode(rawValue: themeModeRaw) ?? .system }
 
     // MARK: – Cache (synced)
 

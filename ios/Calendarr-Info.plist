@@ -2,6 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- No Liquid Glass in our own UI (docs/DESIGN.md, Redesign 12/2026). Xcode 26
+	     honours this; once the app is built against the iOS 27 SDK it is ignored
+	     and only system-drawn parts (keyboard, alerts, share sheet) keep the glass. -->
+	<key>UIDesignRequiresCompatibility</key>
+	<true/>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>com.scarriffleservices.calendarr.ios.refresh</string>

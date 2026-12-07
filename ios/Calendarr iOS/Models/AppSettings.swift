@@ -2,6 +2,9 @@ import SwiftUI
 
 struct AppSettings: Codable {
     var defaultView: String = "month"
+    /// system | light | dark | manual — mirrors the web's theme_mode. The apps
+    /// follow the system by default; see Theme.Mode.
+    var themeMode: String = "system"
     var weekStartDay: String = "monday"
     var primaryColor: String = "#4285f4"
     var accentColor: String = "#ea4335"
@@ -29,6 +32,7 @@ struct AppSettings: Codable {
 
     enum CodingKeys: String, CodingKey {
         case defaultView = "default_view"
+        case themeMode = "theme_mode"
         case weekStartDay = "week_start_day"
         case primaryColor = "primary_color"
         case accentColor = "accent_color"
@@ -67,6 +71,7 @@ struct AppSettings: Codable {
         defaultView       = try c.decodeIfPresent(String.self, forKey: .defaultView)       ?? d.defaultView
         weekStartDay      = try c.decodeIfPresent(String.self, forKey: .weekStartDay)      ?? d.weekStartDay
         primaryColor      = try c.decodeIfPresent(String.self, forKey: .primaryColor)      ?? d.primaryColor
+        themeMode         = try c.decodeIfPresent(String.self, forKey: .themeMode)         ?? d.themeMode
         accentColor       = try c.decodeIfPresent(String.self, forKey: .accentColor)       ?? d.accentColor
         todayColor        = try c.decodeIfPresent(String.self, forKey: .todayColor)        ?? d.todayColor
         dimPastEvents     = try c.decodeIfPresent(Bool.self,   forKey: .dimPastEvents)     ?? d.dimPastEvents

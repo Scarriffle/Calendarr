@@ -18,14 +18,20 @@ gleiche Bausteine auf allen Plattformen. **Schrift ist noch offen.**
       Standard: Web dunkel, Apps folgen dem System. Werte in `docs/design-tokens.json`.
 - [x] Web: Manrope, grüne Standardfarben (dunkel + hell), Kacheltönung je Modus,
       lesbare Schrift auf grünen Flächen.
-- [ ] `Theme.swift` und `Theme.kt` aus `docs/design-tokens.json` ableiten, Manrope in
-      iOS und Android einbinden.
+- [x] `Theme.swift` aus `docs/design-tokens.json` abgeleitet: Palette hell/dunkel,
+      Radien, Abstände, Schriftgrössen, `theme_mode` (System/Hell/Dunkel/Manuell)
+      synchron mit dem Web. `Theme.kt` fehlt noch.
+- [ ] Manrope in iOS und Android einbinden — die statischen TTFs liegen noch nicht
+      im Repo (das Web hat nur variable woff2-Subsets). `Theme.font(...)` ist der
+      einzige Umschaltpunkt und fällt bis dahin auf die Systemschrift zurück.
 - [x] Grüne Standardfarben fest im Web-Code (`DEFAULT_COLORS`, `DEFAULT_COLORS_LIGHT`).
 - [ ] Instanz-Theme im Admin-Bereich zurücksetzen oder `redesign-*.theme` laden, sonst überdeckt das alte Instanz-Theme die neuen Standardfarben.
 - [x] Web: Sonne/Mond-Umschalter neben den Pfeilen.
 - [x] Sonne/Mond-Umschalter: nur im Web, die Apps folgen System/Einstellung (entschieden).
-- [ ] iOS: gleiche Farben, Kachel-Stil, Ecken; Liquid Glass bei Standardelementen
-      gezielt abschalten. Widgets und Watch mitziehen.
+- [ ] iOS: Farben und Liquid Glass sind erledigt (`UIDesignRequiresCompatibility`,
+      Palette aus den Tokens, neue Kopf-/Titelzeile mit Ansichts-Dropdown). Offen:
+      Kachel-Stil und Ecken in den Ansichten, `Color.accentColor` durch die
+      Token-Farbe ersetzen, Widgets und Watch mitziehen.
 - [ ] Android: neu nach Mockup (bestehender Kotlin-Code ist kein Muss).
       Entscheidung offen: weiter nativ (Compose) oder gemeinsame Handy-App
       (Compose Multiplatform / Flutter); Widgets/Watch bleiben auf iOS nativ.

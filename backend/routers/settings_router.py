@@ -134,7 +134,9 @@ def _settings_dict(s: models.UserSettings) -> dict:
         "default_reminder_minutes": s.default_reminder_minutes,
         "allday_reminder_days": s.allday_reminder_days,
         "allday_reminder_time": s.allday_reminder_time or "09:00",
-        "theme_mode": s.theme_mode or "dark",
+        # No default here: the clients differ (web dark, apps follow the system,
+        # see docs/design-tokens.json). The web maps a missing value to dark.
+        "theme_mode": s.theme_mode,
         "default_event_duration_minutes": s.default_event_duration_minutes or 60,
         "share_calendar_icon": s.share_calendar_icon,
         "cache_months": s.cache_months or 3,
