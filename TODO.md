@@ -23,7 +23,7 @@ gleiche Bausteine auf allen Plattformen. **Schrift ist noch offen.**
 - [x] Grüne Standardfarben fest im Web-Code (`DEFAULT_COLORS`, `DEFAULT_COLORS_LIGHT`).
 - [ ] Instanz-Theme im Admin-Bereich zurücksetzen oder `redesign-*.theme` laden, sonst überdeckt das alte Instanz-Theme die neuen Standardfarben.
 - [x] Web: Sonne/Mond-Umschalter neben den Pfeilen.
-- [ ] Sonne/Mond-Umschalter in iOS und Android.
+- [x] Sonne/Mond-Umschalter: nur im Web, die Apps folgen System/Einstellung (entschieden).
 - [ ] iOS: gleiche Farben, Kachel-Stil, Ecken; Liquid Glass bei Standardelementen
       gezielt abschalten. Widgets und Watch mitziehen.
 - [ ] Android: neu nach Mockup (bestehender Kotlin-Code ist kein Muss).

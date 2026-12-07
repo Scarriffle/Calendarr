@@ -1,0 +1,47 @@
+# Übergabe an Claude Code (Stand 07.12.2026)
+
+Zusammenfassung der Arbeit aus dem Claude-Chat, damit Claude Code lokal übernehmen kann.
+Arbeitsweise und Build-Befehle stehen in `CLAUDE.md`, das gilt weiter.
+
+## Erledigt (auf `beta`)
+
+- Web v118–v121: Manrope, grünes Standard-Theme (hell + dunkel), Ansichts-Dropdown neben
+  „Heute“, neues Kontextmenü am Tag, kompakter Termin-Editor, Ausblend-Verlauf bei
+  scrollbaren Dialogen, Admin kann Instanz-Themes auf Standard zurücksetzen.
+- Geburtstage aus Kontakten (Server + Web + iOS):
+  - Server: `LocalEvent.birthday_state` (`remove`, `set_date`, `hidden`, `memorial`) und
+    `birthday_reason`; `LocalCalendar.birthday_delete_in_contact` (Standard aus).
+    Endpunkte `POST /api/birthdays/{uid}/action`, `GET /api/birthdays/hidden`.
+    Tests: `backend/tests/test_birthday_actions.py`.
+  - Web: eigenes Popup, „Warum entfernen?“, „Datum ändern“, ausstehend schraffiert,
+    Gedenktag grau, Einstellungen mit Schalter und Liste „Ausgeblendete Geburtstage“.
+  - iOS: `BirthdayDetailView.swift`; `BirthdaysImporter.sync` führt `remove`/`set_date`
+    im Kontakt aus und meldet `applied`/`failed`.
+- Doku: `docs/REDESIGN-APPS.md` (Bauanleitung Apps), `docs/DESIGN.md` Abschnitt
+  „Redesign 12/2026“, `docs/design-tokens.json`.
+
+## Offen, in dieser Reihenfolge
+
+1. **Geburtstage auf dem Gerät testen** (macht der Nutzer): im Web entfernen → iPhone-App
+   öffnen → Geburtstag im Kontakt und im Kalender weg. Fehler hier zuerst beheben.
+2. **Android Geburtstage**: `data/ContactsReader.kt` + Abgleich so erweitern wie
+   `BirthdaysImporter.swift` (Zustände beachten, `hidden` nicht neu anlegen, `memorial`
+   nicht löschen). Löschen/Datum im Kontakt: solange targetSdk es erlaubt direkt per
+   `WRITE_CONTACTS`, sonst Kontakt mit `ACTION_EDIT` öffnen (Google sperrt direktes
+   Schreiben für Apps, die auf die nächste Android-Version zielen).
+   Detailansicht wie iOS. Android Studio fehlt auf dem Mac mini – nur Code, der Nutzer baut.
+3. **App-Redesign** nach `docs/REDESIGN-APPS.md`: Oberfläche neu (iOS `Views/`,
+   Android `ui/`), Logik bleibt. Zuerst Offline-Speicher der Termine (auch iPad/Mac),
+   dann Grundlagen (Manrope, Theme aus `design-tokens.json`), dann Hauptscreen.
+   Vorlage: Canvas „Calendarr Redesign“, Prototypen Handy und Web
+   (https://claude.ai/artifact/1LgyRqrP7Jvr9NryGXfUHw).
+4. Web-Reste: Seitenleiste nach Mockup, Monatskopf/Monatsgrenze wie im Prototyp,
+   Editor als Zeilen (Beschriftung links, Wert rechts).
+5. Aufräumen: `UserInterfaceState.xcuserstate` aus Git nehmen und ignorieren;
+   `.git/stale-*-lock` löschen.
+
+## Bekannt
+
+- `backend/tests/test_invites.py` hat einen Test, der schon vor diesen Änderungen
+  fehlschlägt (Helfer liefert ein Tupel statt eines Tokens).
+- Neue Web-Texte gibt es nur auf Deutsch und Englisch; andere Sprachen fallen auf Englisch zurück.
