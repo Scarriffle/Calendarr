@@ -39,8 +39,12 @@ Arbeitsweise und Build-Befehle stehen in `CLAUDE.md`, das gilt weiter.
      anderer Monate, Termindetails und Editor als Karten, Seitenmenü mit den
      Einträgen aus dem Mockup, Einstellungen als Karten
      (`Views/Components.swift` hält die Basis-Komponenten).
-   - iOS offen: Widgets und Watch, iPad/Mac-Layout mit Seitenleiste und
-     Mini-Kalender, Wiederholung im Editor.
+     Widgets und Watch-App auf Manrope und die Theme-Farben gebracht; die
+     Schriftdateien liegen dazu in jedem Bundle (Widget über `UIAppFonts`,
+     Watch über Registrierung beim Start, weil deren Plist generiert wird).
+   - iOS offen: iPad/Mac-Layout mit Seitenleiste und Mini-Kalender, Wiederholung
+     im Editor. Die Watch-Komplikationen behalten bewusst die Systemschrift —
+     die zeichnet das Zifferblatt, und prüfen kann man das nur am Gerät.
    - Android offen: ganze Oberfläche, `Theme.kt` hat noch keinen Modus und keine
      helle Palette.
 4. Web-Reste: Seitenleiste nach Mockup, Monatskopf/Monatsgrenze wie im Prototyp,
