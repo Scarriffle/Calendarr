@@ -193,7 +193,7 @@ export function renderWeek(container, currentDate, events, onSlotClick, onEventC
   if (scrollEl) scrollEl.scrollTop = 8 * hourH - 20;
 
   // Render current-time line
-  renderNowLine(container, days, hourH);
+  renderNowLine(container, hourH);
 
   // Click: slot
   container.querySelectorAll('.week-day-col').forEach(col => {
@@ -235,19 +235,33 @@ export function renderWeek(container, currentDate, events, onSlotClick, onEventC
   });
 }
 
-function renderNowLine(container, days, hourH = 60) {
+// The tick that moves the current-time line. Module-level so a re-render
+// replaces the running timer instead of starting a second one: every chain
+// appends to the same column, so two of them draw two lines a minute.
+let nowLineTimer = null;
+
+function renderNowLine(container, hourH = 60) {
+  clearTimeout(nowLineTimer);
+  // Remove the previous line before drawing the new one. Appending without
+  // removing is what painted a solid red block over the grid: at the default
+  // 60 px per hour each minute adds a 2 px rule one pixel further down, so a
+  // few hours with the tab open merge into a filled band.
+  container.querySelectorAll('.now-line').forEach(el => el.remove());
+
   const now = new Date();
   const todayCol = container.querySelector(`.week-day-col[data-date="${dayKey(now)}"]`);
-  if (!todayCol) return;
+  if (todayCol) {
+    const top = now.getHours() * hourH + now.getMinutes() * hourH / 60;
+    const line = document.createElement('div');
+    line.className = 'now-line';
+    line.style.top = top + 'px';
+    line.innerHTML = '<div class="now-dot"></div>';
+    todayCol.appendChild(line);
+  }
 
-  const top = now.getHours() * hourH + now.getMinutes() * hourH / 60;
-  const line = document.createElement('div');
-  line.className = 'now-line';
-  line.style.top = top + 'px';
-  line.innerHTML = '<div class="now-dot"></div>';
-  todayCol.appendChild(line);
-
-  setTimeout(() => renderNowLine(container, days, hourH), 60000);
+  // Keep ticking even when today is not on screen — at midnight the column for
+  // the new day may be one that is already rendered.
+  nowLineTimer = setTimeout(() => renderNowLine(container, hourH), 60000);
 }
 
 function layoutWeekAllDay(evs, days) {
