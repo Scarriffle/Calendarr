@@ -50,6 +50,39 @@ struct CalendarHostView: View {
     }
 
     var body: some View {
+        Group {
+            if usesSidebar { sidebarLayout } else { overlayLayout }
+        }
+        // The drawer is sized against the window, not the screen. On iPad in
+        // Split View or Stage Manager those differ, and a screen-wide drawer
+        // would overflow a half-width window.
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { containerWidth = $0 }
+    }
+
+    /// A window wide enough for the prototype's web layout: the menu stays put
+    /// beside the calendar instead of sliding over it. 800pt covers an iPad in
+    /// portrait and anything wider; a phone and a narrow Split View stay on the
+    /// overlay.
+    private var usesSidebar: Bool { containerWidth >= 800 }
+
+    /// iPad, Mac, wide Split View: sidebar + calendar, as "Prototyp – Web".
+    private var sidebarLayout: some View {
+        HStack(spacing: 0) {
+            CalendarDrawer(
+                api: api, store: store, groups: groups,
+                onSwitchGroup: { g in switchGroup(g) },
+                onOpen: { dest in menuDestination = dest },
+                onSync: { Task { await syncFromServer(force: true) } },
+                onClose: {},
+                isSidebar: true,
+                onNewEvent: { editorContext = .create(.now) }
+            )
+            .frame(width: 272)
+            calendarBody
+        }
+    }
+
+    private var overlayLayout: some View {
         ZStack(alignment: .leading) {
             calendarBody
             // Dim scrim behind the open drawer.
@@ -102,10 +135,6 @@ struct CalendarHostView: View {
                     )
             }
         }
-        // The drawer is sized against the window, not the screen. On iPad in
-        // Split View or Stage Manager those differ, and a screen-wide drawer
-        // would overflow a half-width window.
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { containerWidth = $0 }
     }
 
     private var drawerWidth: CGFloat {
@@ -148,7 +177,7 @@ struct CalendarHostView: View {
                 }
                 .animation(.easeInOut(duration: 0.2), value: store.isLoading || store.isCachingBackground)
         }
-        .overlay(alignment: .bottomTrailing) { solidFAB }
+        .overlay(alignment: .bottomTrailing) { if !usesSidebar { solidFAB } }
         .modifier(calendarSheets)
         .task { await startup() }
         .onChange(of: store.currentDate) { _, _ in Task { await onNavigate() } }
@@ -179,7 +208,7 @@ struct CalendarHostView: View {
     /// full-width line below.
     @ViewBuilder private var barContents: some View {
         HStack(spacing: Theme.Space.sm) {
-            if !hideMenuButton { menuButton }
+            if !hideMenuButton && !usesSidebar { menuButton }
             Spacer(minLength: Theme.Space.sm)
             if isWide { viewSwitcher.frame(maxWidth: 440) }
             Button(L10n.t("nav.today", appLang)) { store.moveToToday() }

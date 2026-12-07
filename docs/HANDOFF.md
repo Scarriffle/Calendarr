@@ -34,19 +34,28 @@ Arbeitsweise und Build-Befehle stehen in `CLAUDE.md`, das gilt weiter.
    Handy und Web (https://claude.ai/artifact/1LgyRqrP7Jvr9NryGXfUHw).
    Der Offline-Speicher steht noch aus — auf Wunsch des Nutzers kam der Look zuerst.
    - iOS erledigt: Theme aus den Tokens (hell/dunkel/System/Eigene), Manrope,
-     kein Liquid Glass, Kopf- und Titelzeile mit Ansichts-Dropdown, getönte
+     kein Liquid Glass, Kopf- und Titelzeile mit ausgeschriebener Ansichtswahl
+     (Segmente statt Dropdown — inline ab 700pt, auf dem Handy eigene Zeile), getönte
      Termin-Kacheln mit Punkt, Heute-Marker in Theme-Farbe, gedimmte Tage
-     anderer Monate, Termindetails und Editor als Karten, Seitenmenü mit den
-     Einträgen aus dem Mockup, Einstellungen als Karten
+     anderer Monate, Termindetails und Editor als Karten, Einstellungen als Karten
      (`Views/Components.swift` hält die Basis-Komponenten).
+     Seitenmenü nach dem Artboard „Prototyp – Handy": ein einziges `List` —
+     Wortmarke, „Meine Kalender" mit farbigen Kästchen, „Gruppen" als Zeilen,
+     Konto-Einträge unten. Umsortieren per langem Druck auf eine Kalenderzeile;
+     der Schalter „Sortieren" ist weg.
+     Ab 800pt Fensterbreite (iPad, Mac, breite Split View) steht dasselbe Menü
+     als feste Seitenleiste neben dem Kalender, mit „Neuer Termin" und
+     Mini-Monat wie im Artboard „Prototyp – Web".
      Widgets und Watch-App auf Manrope und die Theme-Farben gebracht; die
      Schriftdateien liegen dazu in jedem Bundle (Widget über `UIAppFonts`,
      Watch über Registrierung beim Start, weil deren Plist generiert wird).
-   - iOS offen: iPad/Mac-Layout mit Seitenleiste und Mini-Kalender, Wiederholung
-     im Editor. Die Watch-Komplikationen behalten bewusst die Systemschrift —
+   - iOS offen: Wiederholung im Editor. Die Watch-Komplikationen behalten bewusst die Systemschrift —
      die zeichnet das Zifferblatt, und prüfen kann man das nur am Gerät.
    - Android offen: ganze Oberfläche, `Theme.kt` hat noch keinen Modus und keine
      helle Palette.
+   - Die Artboards liegen im Design-Canvas „Calendarr Redesign"
+     (`project/AppWeb.dc.html`, `project/AppPhone.dc.html`) — dort nachsehen
+     statt aus `REDESIGN-APPS.md` zu raten.
 4. Web-Reste: Seitenleiste nach Mockup, Monatskopf/Monatsgrenze wie im Prototyp,
    Editor als Zeilen (Beschriftung links, Wert rechts).
 5. ~~Aufräumen~~ — erledigt: `xcuserdata/` ignoriert und aus dem Index, `.git/stale-*`

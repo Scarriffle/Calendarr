@@ -21,6 +21,11 @@ struct CalendarDrawer: View {
     let onOpen: (MenuDestination) -> Void
     let onSync: () -> Void
     let onClose: () -> Void
+    /// Pinned beside the calendar instead of sliding over it (iPad, Mac, a wide
+    /// Split View). The prototype's sidebar adds the create button and the mini
+    /// month there; the phone's overlay menu has neither.
+    var isSidebar: Bool = false
+    var onNewEvent: (() -> Void)? = nil
 
     @Environment(AppState.self) private var appState
     @AppStorage("appLanguage")     private var appLang = "system"
@@ -38,6 +43,12 @@ struct CalendarDrawer: View {
     var body: some View {
         List {
             brandRow
+            if isSidebar {
+                newEventButton
+                MiniMonthView(store: store)
+                    .padding(.vertical, Theme.Space.sm)
+                    .drawerRow()
+            }
             CalendarFilterContent(api: api, store: store)
             groupSection
             footerSection
@@ -70,6 +81,24 @@ struct CalendarDrawer: View {
         }
         .padding(.top, Theme.Space.lg)
         .padding(.bottom, Theme.Space.sm)
+        .drawerRow()
+    }
+
+    private var newEventButton: some View {
+        Button { onNewEvent?() } label: {
+            HStack(spacing: Theme.Space.sm) {
+                Image(systemName: "plus")
+                    .font(.system(size: 15, weight: .semibold))
+                Text(L10n.t("event.new_title", appLang))
+                    .font(Theme.font(Theme.TypeSize.bodyLarge, .semibold))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(Color(hex: Theme.onColor(primaryHex.isEmpty ? Theme.dark.accent : primaryHex)))
+            .frame(maxWidth: .infinity)
+            .frame(height: 44)
+            .background(accentColor, in: RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
         .drawerRow()
     }
 
