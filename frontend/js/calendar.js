@@ -1819,6 +1819,41 @@ document.addEventListener('click', e => {
   if (!popup.contains(e.target)) dismissEventPopup();
 });
 
+// Escape closes the topmost layer: an inline menu first, then the frontmost
+// dialog, then the event popup. One handler, so every dialog gets it.
+//
+// shortcut: it steps aside while the date or colour picker is open. Those build
+// their own overlay and resolve a promise when they close, so removing them
+// from here would leave the awaiting caller hanging. Give them their own Escape
+// handling when someone asks for it.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (document.querySelector('.dtp-overlay, .gcp')) return;
+
+  // Menus that live inside a dialog — they have to go before the dialog does.
+  const menus = ['popup-copy-menu', 'ev-location-sug'];
+  for (const id of menus) {
+    const el = document.getElementById(id);
+    if (el && !el.classList.contains('hidden')) { el.classList.add('hidden'); return; }
+  }
+  const calMenu = document.getElementById('ev-cal-menu');
+  if (calMenu && !calMenu.classList.contains('hidden')) { closeCalSelectMenu(); return; }
+
+  // The dialog in front. Most sit at the same z-index, so a tie goes to the
+  // one that comes last in the document.
+  const open = [...document.querySelectorAll('.modal-overlay')]
+    .filter(el => !el.classList.contains('hidden'));
+  if (open.length) {
+    const top = open.reduce((a, b) =>
+      (parseInt(getComputedStyle(b).zIndex) || 0) >= (parseInt(getComputedStyle(a).zIndex) || 0) ? b : a);
+    // The birthday dialogs are built in JS and carry no id; they just go.
+    if (top.id) closeModal(top.id); else top.remove();
+    return;
+  }
+
+  dismissEventPopup();
+});
+
 // ── Event Modal ───────────────────────────────────────────
 function populateCalendarSelect(selectedId) {
   closeCalSelectMenu();
