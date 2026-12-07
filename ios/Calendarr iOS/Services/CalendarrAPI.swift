@@ -260,6 +260,19 @@ class CalendarrAPI {
         ])
     }
 
+    /// Contact birthday actions (see backend birthdays_router): "remove", "memorial",
+    /// "set_date", "undo", and from the syncing device "applied" / "failed".
+    func birthdayAction(uid: String, action: String, reason: String? = nil,
+                        month: Int? = nil, day: Int? = nil, year: Int? = nil) async throws {
+        var body: [String: Any] = ["action": action]
+        if let reason { body["reason"] = reason }
+        if let month { body["month"] = month }
+        if let day { body["day"] = day }
+        if let year { body["year"] = year }
+        let enc = uid.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? uid
+        _ = try await request("/api/birthdays/\(enc)/action", method: "POST", body: body)
+    }
+
     func getICalSubscriptions() async throws -> [ICalSubscription] {
         let data = try await request("/api/ical/subscriptions")
         return (try? JSONDecoder().decode([ICalSubscription].self, from: data)) ?? []

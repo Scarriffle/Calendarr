@@ -11,12 +11,15 @@ struct BirthdayEntry: Codable, Identifiable {
     let month: Int?
     let day: Int?
     let birthYear: Int?
+    /// nil, "remove", "set_date", "hidden", "memorial" — see backend birthdays_router.
+    let birthdayState: String?
     var id: String { uid }
 
     enum CodingKeys: String, CodingKey {
         case uid, title, month, day
         case externalUid = "external_uid"
         case birthYear = "birth_year"
+        case birthdayState = "birthday_state"
     }
 }
 
@@ -117,6 +120,35 @@ enum BirthdaysImporter {
         return out
     }
 
+    // MARK: – Writing a contact birthday
+
+    /// Sets (or with `month == nil` removes) the birthday of one contact.
+    /// False when the contact is gone or its account does not accept changes.
+    @discardableResult
+    static func setContactBirthday(contactId: String, month: Int?, day: Int?, year: Int?) -> Bool {
+        let store = CNContactStore()
+        guard let contact = try? store.unifiedContact(
+            withIdentifier: contactId, keysToFetch: [CNContactBirthdayKey as CNKeyDescriptor]
+        ) else {
+            // Already deleted counts as done for a removal, as failure for a new date.
+            return month == nil
+        }
+        guard let mutable = contact.mutableCopy() as? CNMutableContact else { return false }
+        if let month, let day {
+            var comp = DateComponents()
+            comp.calendar = Calendar(identifier: .gregorian)
+            comp.month = month
+            comp.day = day
+            comp.year = year
+            mutable.birthday = comp
+        } else {
+            mutable.birthday = nil
+        }
+        let save = CNSaveRequest()
+        save.update(mutable)
+        do { try store.execute(save); return true } catch { return false }
+    }
+
     // MARK: – The single birthday calendar
 
     /// The user's birthday calendar, creating the single "Geburtstage" calendar
@@ -155,10 +187,35 @@ enum BirthdaysImporter {
             if let ext = e.externalUid, ext.hasPrefix(prefix) { byExt[ext] = e }
         }
 
+        // First carry out what the user decided elsewhere (web or another view):
+        // these rows are excluded from the normal mirror below.
+        var handled = Set<String>()
+        for (ext, entry) in byExt {
+            let contactId = String(ext.dropFirst(prefix.count))
+            switch entry.birthdayState {
+            case "remove":
+                handled.insert(ext)
+                let ok = setContactBirthday(contactId: contactId, month: nil, day: nil, year: nil)
+                try? await api.birthdayAction(uid: entry.uid, action: ok ? "applied" : "failed")
+            case "set_date":
+                handled.insert(ext)
+                if let m = entry.month, let d = entry.day {
+                    let ok = setContactBirthday(contactId: contactId, month: m, day: d, year: entry.birthYear)
+                    try? await api.birthdayAction(uid: entry.uid, action: ok ? "applied" : "failed")
+                }
+            case "hidden":
+                handled.insert(ext)   // stays hidden; the server keeps it so it is not recreated
+            default:
+                break
+            }
+        }
+        let freshContacts = handled.isEmpty ? contacts : ((try? readContactBirthdays()) ?? contacts)
+
         var seen = Set<String>()
-        for c in contacts {
+        for c in freshContacts {
             let ext = prefix + c.contactId
             seen.insert(ext)
+            if handled.contains(ext) { continue }
             let (start, end) = allDayRange(month: c.month, day: c.day, year: c.year)
             if let match = byExt[ext] {
                 let changed = match.title != c.name || match.month != c.month
@@ -178,7 +235,9 @@ enum BirthdaysImporter {
                 )
             }
         }
-        for (ext, entry) in byExt where !seen.contains(ext) {
+        for (ext, entry) in byExt where !seen.contains(ext) && !handled.contains(ext) {
+            // A memorial day outlives its contact birthday on purpose.
+            if entry.birthdayState == "memorial" { continue }
             try? await api.deleteLocalEvent(uid: entry.uid)
         }
 

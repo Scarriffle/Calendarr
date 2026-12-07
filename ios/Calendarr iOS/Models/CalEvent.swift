@@ -112,6 +112,12 @@ struct CalEvent: Identifiable, Hashable {
     // True for events from a birthday calendar — clients show a cake icon and the
     // server bakes the age into `displayTitle`.
     var isBirthday: Bool = false
+    // Contact birthdays only ("contact"): they come back on every sync, so they get
+    // their own detail view. State: nil, "remove", "set_date", "memorial".
+    var birthdaySource: String? = nil
+    var birthdayState: String? = nil
+    var birthdayDeviceId: String? = nil
+    var birthYear: Int? = nil
     // How many files hang off this event. The list payload carries only the
     // count; the files themselves are fetched when the detail sheet opens.
     // Absent on non-local sources and on busy-masked private events, so 0.
@@ -186,6 +192,10 @@ struct CalEvent: Identifiable, Hashable {
             reminders: (json["reminders"] as? [Int]) ?? (json["reminders"] as? [Any])?.compactMap { ($0 as? Int) ?? Int("\($0)") } ?? [],
             readOnly: json["read_only"] as? Bool ?? false,
             isBirthday: json["is_birthday"] as? Bool ?? false,
+            birthdaySource: json["birthday_source"] as? String,
+            birthdayState: json["birthday_state"] as? String,
+            birthdayDeviceId: json["birthday_device_id"] as? String,
+            birthYear: json["birth_year"] as? Int,
             attachmentCount: json["attachment_count"] as? Int ?? 0
         )
     }

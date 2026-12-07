@@ -66,6 +66,14 @@ struct EventDetailSheet: View {
     }
 
     var body: some View {
+        if event.isBirthday && event.birthdaySource == "contact" {
+            BirthdayDetailView(event: event, api: api, onDone: onDone)
+        } else {
+            eventBody
+        }
+    }
+
+    private var eventBody: some View {
         NavigationStack {
             List {
                 Section {
