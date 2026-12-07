@@ -704,15 +704,6 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 .view-title { font-size: 20px; font-weight: 400; color: var(--text-1); white-space: nowrap; padding-left: 8px; }
 .topbar-right { display: flex; align-items: center; gap: 4px; }
 
-.view-switcher { display: flex; background: var(--bg-surface); border-radius: 20px; overflow: hidden; border: 1px solid var(--border); }
-.view-btn {
-  padding: 6px 14px; font-size: 13px; font-weight: 500;
-  color: var(--text-2);
-  transition: background var(--transition), color var(--transition);
-  border-radius: 20px;
-}
-.view-btn:hover { background: var(--hover-highlight); color: var(--text-1); }
-.view-btn.active { background: var(--primary-dim); color: var(--primary); }
 
 .user-menu-wrapper { position: relative; }
 .user-avatar {
@@ -1401,13 +1392,18 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 .cal-context-menu {
   position: fixed; z-index: 1000;
   background: var(--bg-surface); border: 1px solid var(--border-float);
-  border-radius: var(--radius-sm); box-shadow: var(--edge-highlight), var(--shadow-3);
-  min-width: 180px; padding: 4px 0;
+  border-radius: 12px; box-shadow: var(--shadow-3);
+  min-width: 200px; padding: 4px;
 }
+/* items are inset and rounded so the hover fill never touches the menu edge */
 .ctx-item {
-  padding: 8px 16px; font-size: 13px; color: var(--text-1); cursor: pointer;
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  height: 36px; padding: 0 10px; border: 0; border-radius: 8px;
+  background: none; font: inherit; font-size: 14px; font-weight: 500; color: var(--text-1);
+  cursor: pointer; text-align: left;
 }
-.ctx-item:hover { background: var(--hover-highlight); }
+.ctx-item svg { width: 16px; height: 16px; color: var(--primary); flex-shrink: 0; }
+.ctx-item:hover, .ctx-item:focus-visible { background: var(--hover-highlight); outline: none; }
 
 /* ── Event Popup ──────────────────────────────────────────
    Layout: Color-Dot + Title links, kleine Icon-Toolbar rechts oben.
@@ -2014,7 +2010,6 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
   .sidebar { position: fixed; left: 0; top: var(--topbar-h); bottom: 0; z-index: 200; width: 256px; transform: translateX(-100%); }
   .sidebar.open { transform: translateX(0); }
   .topbar-left { width: auto; }
-  .view-switcher .view-btn { padding: 6px 8px; font-size: 12px; }
   .logo-text { display: none; }
   .view-title { font-size: 16px; }
 }
@@ -2141,7 +2136,13 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 .sidebar-backdrop { display: none; }
 
 /* Mobile-only UI elements: hidden on desktop ───────────── */
-.view-mobile-wrapper { position: relative; display: none; }
+.view-mobile-wrapper { position: relative; display: inline-block; }
+.view-dd-btn { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.view-dd-btn svg { width: 14px; height: 14px; }
+.view-dd-menu { left: 0; right: auto; top: 42px; min-width: 180px; padding: 4px; border-radius: 12px; }
+.view-dd-menu .dropdown-item { height: 36px; padding: 0 10px; border-radius: 8px; font-size: 14px; color: var(--text-1); }
+.view-dd-menu .dropdown-item.active { font-weight: 600; justify-content: space-between; }
+.view-dd-menu .dropdown-item.active::after { content: '✓'; color: var(--primary); }
 .settings-nav-toggle { display: none; }
 .settings-nav-backdrop { display: none; }
 .dropdown-item-mobile-only { display: none; }
@@ -2204,16 +2205,6 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
     min-width: 0;
     /* no overflow:hidden — would clip the user dropdown on tap */
   }
-  .view-switcher {
-    overflow-x: auto;
-    overflow-y: hidden;
-    flex-wrap: nowrap;
-    max-width: 100%;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-  }
-  .view-switcher::-webkit-scrollbar { display: none; }
-  .view-switcher .view-btn { flex: 0 0 auto; }
 
   /* ── 44px minimum tap targets ────────────────────────────── */
   .icon-btn {
@@ -2221,7 +2212,6 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
     min-height: 44px;
   }
   .btn { min-height: 44px; }
-  .view-switcher .view-btn { min-height: 40px; }
 
   /* ── Month view: events keep text, just smaller ──────────── */
   .month-span-event {
@@ -2339,9 +2329,7 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 
   /* ── Topbar: hide desktop view-switcher + settings, show
      mobile view-toggle and let the title breathe ──────────── */
-  .topbar .view-switcher { display: none; }
   .topbar #btn-settings { display: none; }
-  .view-mobile-wrapper { display: inline-block; }
   .dropdown-item-mobile-only { display: flex; }
 
   /* Heute-Button bleibt im Topbar-Center, kompakter Stil für Mobile */

@@ -614,8 +614,11 @@ function updateTitle() {
 }
 
 function updateViewButtons() {
-  document.querySelectorAll('.view-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.view === state.currentView);
+  document.querySelectorAll('[data-mobile-view]').forEach(btn => {
+    const on = btn.dataset.mobileView === state.currentView;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-checked', on);
+    if (on) document.getElementById('view-dd-label').textContent = btn.textContent;
   });
 }
 
@@ -1321,14 +1324,6 @@ function bindTopbar() {
     }
   };
 
-  document.querySelectorAll('.view-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      state.currentView = btn.dataset.view;
-      updateViewButtons();
-      fetchAndRender();
-    });
-  });
-
   document.getElementById('btn-settings').onclick = openSettingsModal;
   document.getElementById('btn-create-event').onclick = () => openNewEventModal(state.selectedDate || state.currentDate);
   const fab = document.getElementById('btn-create-fab');
@@ -1378,12 +1373,6 @@ function bindTopbar() {
         viewMobileDropdown.classList.add('hidden');
       };
     });
-    const todayMobile = document.getElementById('btn-today-mobile');
-    if (todayMobile) todayMobile.onclick = () => {
-      state.currentDate = new Date();
-      fetchAndRender();
-      viewMobileDropdown.classList.add('hidden');
-    };
   }
 
   // Settings entry inside the user dropdown (mobile)
@@ -1599,11 +1588,13 @@ function showDayContextMenu(date, mouseEvent) {
 
   const menu = document.createElement('div');
   menu.className = 'cal-context-menu';
-  menu.innerHTML = `<div class="ctx-item" data-action="create">${t('ctx_create_event')}</div>`;
+  menu.innerHTML = `<button class="ctx-item" data-action="create"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>${t('ctx_create_event')}</button>`;
 
-  menu.style.left = mouseEvent.clientX + 'px';
-  menu.style.top  = mouseEvent.clientY + 'px';
   document.body.appendChild(menu);
+  // keep the whole menu on screen
+  const r = menu.getBoundingClientRect();
+  menu.style.left = Math.max(8, Math.min(mouseEvent.clientX, innerWidth - r.width - 8)) + 'px';
+  menu.style.top  = Math.max(8, Math.min(mouseEvent.clientY, innerHeight - r.height - 8)) + 'px';
 
   menu.querySelector('[data-action="create"]').onclick = () => {
     menu.remove();
