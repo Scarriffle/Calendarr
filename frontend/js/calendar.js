@@ -5194,6 +5194,24 @@ function bindAdminPanel() {
     });
   }
 
+  // Back to the built-in themes: an empty theme clears the slot on the server,
+  // and every user without own colours falls back to DEFAULT_COLORS(_LIGHT).
+  for (const [id, slot] of [['admin-theme-reset-light', 'light'], ['admin-theme-reset-dark', 'dark']]) {
+    const btn = document.getElementById(id);
+    if (!btn) continue;
+    btn.addEventListener('click', async () => {
+      const ok = await confirmModal(t('admin_theme_reset_confirm'), { title: t(`admin_theme_reset_${slot}`), okLabel: t('reset') });
+      if (!ok) return;
+      try {
+        await api.put('/instance/theme', { default_theme: {}, slot });
+        await reloadInstance();
+        applyTheme(state.settings);
+        applyFavicon(state.settings.primary_color);
+        showToast(t('settings_saved'));
+      } catch (e) { showToast(e.message, true); }
+    });
+  }
+
   const save = document.getElementById('admin-theme-save');
   if (save) save.addEventListener('click', async () => {
     try {
