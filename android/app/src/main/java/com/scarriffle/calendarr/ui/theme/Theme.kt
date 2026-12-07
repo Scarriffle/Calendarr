@@ -3,7 +3,6 @@ package com.scarriffle.calendarr.ui.theme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -65,7 +64,7 @@ fun CalendarrTheme(
 
     MaterialTheme(
         colorScheme = colors,
-        typography = Typography(),
+        typography = manropeTypography(),
         // extraSmall drives DropdownMenu containers (default 4dp looks boxy);
         // rounder popups to match the iOS look.
         shapes = Shapes(extraSmall = RoundedCornerShape(14.dp)),

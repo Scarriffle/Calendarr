@@ -2,6 +2,17 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Manrope is bundled, not the system font: the apps should look alike on
+	     every platform (docs/DESIGN.md, Redesign 12/2026). Licence: OFL,
+	     Fonts/MANROPE-OFL.txt, from github.com/googlefonts/manrope. -->
+	<key>UIAppFonts</key>
+	<array>
+		<string>Manrope-Regular.ttf</string>
+		<string>Manrope-Medium.ttf</string>
+		<string>Manrope-SemiBold.ttf</string>
+		<string>Manrope-Bold.ttf</string>
+		<string>Manrope-ExtraBold.ttf</string>
+	</array>
 	<!-- No Liquid Glass in our own UI (docs/DESIGN.md, Redesign 12/2026). Xcode 26
 	     honours this; once the app is built against the iOS 27 SDK it is ignored
 	     and only system-drawn parts (keyboard, alerts, share sheet) keep the glass. -->

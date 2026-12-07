@@ -18,8 +18,11 @@ Alte Views erst löschen, wenn der Ersatz läuft.
 
 ## Grundlagen
 
-- **Schrift Manrope** in beiden Apps eingebettet (statische TTFs aus
-  github.com/googlefonts/manrope, Lizenz OFL beilegen).
+- **Schrift Manrope** in beiden Apps eingebettet — erledigt. Statische TTFs aus
+  github.com/googlefonts/manrope (400/500/600/700/800) liegen in
+  `ios/Calendarr iOS/Fonts/` (dazu `UIAppFonts` in `ios/Calendarr-Info.plist`) und
+  in `android/app/src/main/res/font/`; die OFL-Lizenz liegt in beiden Bundles.
+  iOS geht über `Theme.font(...)`, Android über `manropeTypography()`.
 - **Farben** aus den Server-Einstellungen wie bisher; Standard ist das grüne Theme
   (`docs/themes/redesign-*.theme`). Modus: System (Standard) / Hell / Dunkel / Eigene.
 - **Kein Liquid Glass:** Kopfzeile, Menüs, Listen und Sheets sind eigene Views, keine

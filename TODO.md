@@ -21,9 +21,10 @@ gleiche Bausteine auf allen Plattformen. **Schrift ist noch offen.**
 - [x] `Theme.swift` aus `docs/design-tokens.json` abgeleitet: Palette hell/dunkel,
       Radien, Abstände, Schriftgrössen, `theme_mode` (System/Hell/Dunkel/Manuell)
       synchron mit dem Web. `Theme.kt` fehlt noch.
-- [ ] Manrope in iOS und Android einbinden — die statischen TTFs liegen noch nicht
-      im Repo (das Web hat nur variable woff2-Subsets). `Theme.font(...)` ist der
-      einzige Umschaltpunkt und fällt bis dahin auf die Systemschrift zurück.
+- [x] Manrope in iOS und Android eingebettet (statische TTFs, OFL in beiden
+      Bundles). iOS über `Theme.font(...)`, Android über `manropeTypography()`.
+- [ ] `Theme.kt` aus `docs/design-tokens.json` ableiten — Android nimmt seine
+      Farben noch aus `AppSettings`, ohne Modus und ohne helle Palette.
 - [x] Grüne Standardfarben fest im Web-Code (`DEFAULT_COLORS`, `DEFAULT_COLORS_LIGHT`).
 - [ ] Instanz-Theme im Admin-Bereich zurücksetzen oder `redesign-*.theme` laden, sonst überdeckt das alte Instanz-Theme die neuen Standardfarben.
 - [x] Web: Sonne/Mond-Umschalter neben den Pfeilen.
