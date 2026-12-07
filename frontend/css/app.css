@@ -1439,11 +1439,15 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
   border-radius: var(--radius-sheet);
   box-shadow: var(--shadow-3);
   overflow: hidden;
+  /* Overwritten per open in showEventPopup: the card grows out of the corner
+     that faces the event it belongs to. */
   transform-origin: top left;
-  animation: popupIn .18s cubic-bezier(.2,.8,.2,1);
+  animation: popupIn .15s cubic-bezier(.2,.9,.25,1);
 }
+/* Short and snappy, and it has to read as the card unfolding from the event —
+   .97 was so close to the end state that it looked like a plain appear. */
 @keyframes popupIn {
-  from { opacity: 0; transform: translateY(6px) scale(.97); }
+  from { opacity: 0; transform: scale(.9); }
   to   { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {

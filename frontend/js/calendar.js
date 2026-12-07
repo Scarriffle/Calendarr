@@ -507,6 +507,7 @@ function renderView() {
   } else if (state.currentView === 'week') {
     renderWeek(container, state.currentDate, evs,
       (date, switchDay) => {
+        if (dismissEventPopup()) return;
         if (switchDay) { state.currentDate = date; state.currentView = 'day'; updateViewButtons(); fetchAndRender(); }
         else openNewEventModal(date);
       },
@@ -517,7 +518,10 @@ function renderView() {
     );
   } else if (state.currentView === 'day') {
     renderWeek(container, state.currentDate, evs,
-      (date, switchDay) => { if (!switchDay) openNewEventModal(date); },
+      (date, switchDay) => {
+        if (dismissEventPopup()) return;
+        if (!switchDay) openNewEventModal(date);
+      },
       showEventPopup,
       true,
       weekStartDay,
@@ -1692,6 +1696,17 @@ function showEventPopup(ev, anchor) {
   popup.style.left = Math.max(8, left) + 'px';
   popup.style.top  = Math.max(8, top)  + 'px';
 
+  // Grow out of the corner that faces the event, not always the top left — the
+  // popup lands left of the anchor when there is no room on the right.
+  popup.style.transformOrigin = (left < rect.left ? 'right' : 'left') + ' top';
+  // Restart the open animation. The element stays in the DOM and is only
+  // un-hidden, so the browser keeps the finished animation and the card would
+  // just pop into place from the second open on.
+  popup.style.animation = 'none';
+  void popup.offsetHeight;              // reflow, so the next line counts as new
+  popup.style.animation = '';           // back to the stylesheet (and to none
+                                        // under prefers-reduced-motion)
+
   // Drag-to-move: grab the header and drag the popup anywhere on screen
   const dragHandle = popup.querySelector('.popup-header');
   let dragOffX = 0, dragOffY = 0;
@@ -1787,12 +1802,21 @@ function showEventPopup(ev, anchor) {
   document.getElementById('popup-close').onclick = () => popup.classList.add('hidden');
 }
 
+// Close the popup and say whether there was one. The grid's own click handlers
+// run before this listener (it sits on document, they sit on the cells), so a
+// handler that would act on the click can call this first and bail out: the
+// click that dismisses the popup must not also open "new event".
+function dismissEventPopup() {
+  const popup = document.getElementById('popup-event');
+  if (!popup || popup.classList.contains('hidden')) return false;
+  popup.classList.add('hidden');
+  return true;
+}
+
 // Close popup on outside click
 document.addEventListener('click', e => {
   const popup = document.getElementById('popup-event');
-  if (!popup.classList.contains('hidden') && !popup.contains(e.target)) {
-    popup.classList.add('hidden');
-  }
+  if (!popup.contains(e.target)) dismissEventPopup();
 });
 
 // ── Event Modal ───────────────────────────────────────────
