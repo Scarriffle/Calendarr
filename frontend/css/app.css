@@ -2253,10 +2253,6 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
   color: var(--text-1);
   background: color-mix(in srgb, var(--primary) 20%, var(--bg-surface));
 }
-@media (min-width: 900px) {
-  .view-seg { display: flex; }
-  .view-mobile-wrapper { display: none; }
-}
 .view-mobile-wrapper { position: relative; display: inline-block; }
 .view-dd-btn { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .view-dd-btn svg { width: 14px; height: 14px; }
@@ -2264,6 +2260,10 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 .view-dd-menu .dropdown-item { height: 36px; padding: 0 10px; border-radius: 8px; font-size: 14px; color: var(--text-1); }
 .view-dd-menu .dropdown-item.active { font-weight: 600; justify-content: space-between; }
 .view-dd-menu .dropdown-item.active::after { content: '✓'; color: var(--primary); }
+@media (min-width: 900px) {
+  .view-seg { display: flex; }
+  .view-mobile-wrapper { display: none; }
+}
 .settings-nav-toggle { display: none; }
 .settings-nav-backdrop { display: none; }
 .dropdown-item-mobile-only { display: none; }
