@@ -244,8 +244,12 @@ Decided with the mockups in the "Calendarr Redesign" canvas. Values live in
 | Font | **Manrope** on every client, bundled with the app (OFL). This replaces "system font per platform": the apps should look the same, not native. |
 | Accent | Green (`accent` in the tokens). Light and dark each have their own shade; text on an accent tint uses `accentText`. |
 | Default mode | Web: dark. iOS / Android: follow the system. Users can still pick light, dark or fully manual colours. |
-| Theme switch | A sun/moon button next to "Today" switches light/dark without opening settings. |
+| Theme switch | Web only: a sun/moon button in the top bar switches light/dark without opening settings. The apps have no such button; they follow the system or the mode chosen in settings. |
 | Event tile | A tint of the event colour over the background plus a dot in the full colour, theme text colour. Never white text on a solid colour. |
-| View switcher | Day / Week / Month / Agenda as a segmented control at the top, on phones too. No bottom tab bar. |
+| View switcher | A dropdown right next to "Today" (current view + chevron, check mark on the active entry). No segmented control, no bottom tab bar. Quarter view only on web and iPad/Mac. |
+| Period title | Its own line under the top bar, full width so a month name is never cut off, with prev/next buttons on the right (all views but Agenda). |
+| Month border | In continuous month mode the boundary between two months is a stepped accent line (above the new month's days, left of its 1st, below the old month's last days); the 1st carries a small month label. Day numbers of months other than the one in the title are dimmed; events stay fully readable. The title switches when the next month's first week passes the top third of the visible area. |
+| Scrollbars | Never visible as a track; only the platform's thin overlay indicator while scrolling. |
+| Creating on a day | Web: right-click (long-press on touch) on a day opens a small menu with "New event". Its items are inset and rounded so the hover fill never touches the menu edge. |
 | Month mode | Continuous scroll or paged swipe is a **setting**, not a control in the view. Prev/next month buttons exist in both. No page dots. |
 | Liquid Glass | **None in our own UI.** Header, switcher, buttons, lists and sheets are custom views, not the system navigation/tab bars. While building with Xcode 26, set `UIDesignRequiresCompatibility = YES`. It is ignored once the app is built with the iOS 27 SDK; from then on only system-drawn parts (keyboard, alerts, share sheet, date picker) keep the glass. |
