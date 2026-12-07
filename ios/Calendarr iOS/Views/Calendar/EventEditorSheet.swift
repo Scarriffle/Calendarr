@@ -19,6 +19,13 @@ struct EventEditorSheet: View {
     @State private var startDate = Date()
     @State private var endDate = Date().addingTimeInterval(3600)
     @State private var location = ""
+    // Address suggestions for the location field. The field itself stays free
+    // text; the list only helps filling it in. `settledLocation` is whatever was
+    // loaded or last picked — typing it back must not start a new lookup.
+    @State private var locationSuggestions: [GeoSuggestion] = []
+    @State private var locationLookupFailed = false
+    @State private var locationTask: Task<Void, Never>? = nil
+    @State private var settledLocation = ""
     @State private var notes = ""
     @State private var selectedCalendarId: String = ""
     @State private var color = ""
@@ -94,7 +101,29 @@ struct EventEditorSheet: View {
                 }
 
                 Section {
-                    TextField(L10n.t("event.location",    appLang), text: $location)
+                    TextField(L10n.t("event.location", appLang), text: $location)
+                        .textInputAutocapitalization(.words)
+                        .autocorrectionDisabled()
+                        .onChange(of: location) { _, newValue in
+                            scheduleLocationLookup(newValue)
+                        }
+                    ForEach(locationSuggestions) { suggestion in
+                        Button {
+                            locationTask?.cancel()
+                            settledLocation = suggestion.label
+                            location = suggestion.label
+                            locationSuggestions = []
+                        } label: {
+                            Label(suggestion.label, systemImage: "mappin.and.ellipse")
+                                .font(.callout)
+                                .foregroundStyle(.primary)
+                        }
+                    }
+                    if locationLookupFailed {
+                        Label(L10n.t("event.location_failed", appLang), systemImage: "exclamationmark.triangle")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                     TextField(L10n.t("event.description", appLang), text: $notes, axis: .vertical)
                         .lineLimit(3...6)
                 }
@@ -288,6 +317,34 @@ struct EventEditorSheet: View {
         removedAttachmentIds = []
     }
 
+    /// Debounced address lookup. Cancelling the previous task is what keeps the
+    /// typed text from going out on every keystroke, and what makes a late
+    /// answer lose against a newer one.
+    private func scheduleLocationLookup(_ raw: String) {
+        locationTask?.cancel()
+        let query = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard query.count >= 3, query != settledLocation else {
+            locationSuggestions = []
+            locationLookupFailed = false
+            return
+        }
+        locationTask = Task {
+            try? await Task.sleep(for: .milliseconds(350))
+            if Task.isCancelled { return }
+            do {
+                let found = try await api.geocode(query: query, lang: L10n.resolved(appLang))
+                if Task.isCancelled { return }
+                locationSuggestions = found
+                locationLookupFailed = false
+            } catch {
+                if Task.isCancelled { return }
+                // Say the lookup failed; an empty list reads as "no such address".
+                locationSuggestions = []
+                locationLookupFailed = true
+            }
+        }
+    }
+
     private func setup() {
         if let ev = editingEvent {
             title = ev.title
@@ -298,6 +355,7 @@ struct EventEditorSheet: View {
                 ? Calendar.current.date(byAdding: .day, value: -1, to: ev.endDate) ?? ev.endDate
                 : ev.endDate
             location = ev.location
+            settledLocation = ev.location
             notes = ev.notes
             color = ev.color ?? ""
             isPrivate = ev.isPrivate
@@ -319,6 +377,7 @@ struct EventEditorSheet: View {
                 ? Calendar.current.date(byAdding: .day, value: -1, to: ev.endDate) ?? ev.endDate
                 : ev.endDate
             location = ev.location
+            settledLocation = ev.location
             notes = ev.notes
             color = ev.color ?? ""
             isPrivate = ev.isPrivate

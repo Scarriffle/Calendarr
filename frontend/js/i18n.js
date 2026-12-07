@@ -108,6 +108,9 @@ const translations = {
     event_title_ph: 'Titel hinzufügen', event_allday: 'Ganztägig',
     event_start: 'Start', event_end: 'Ende', event_calendar: 'Kalender',
     event_location: 'Ort', event_location_ph: 'Ort hinzufügen',
+    event_location_none: 'Keine Adresse gefunden',
+    event_location_failed: 'Adresssuche nicht erreichbar',
+    event_location_open_map: 'Auf der Karte zeigen',
     event_description: 'Beschreibung', event_description_ph: 'Beschreibung hinzufügen',
 
     // CalDAV modal
@@ -1101,6 +1104,9 @@ const translations = {
     event_title_ph: 'Add title', event_allday: 'All day',
     event_start: 'Start', event_end: 'End', event_calendar: 'Calendar',
     event_location: 'Location', event_location_ph: 'Add location',
+    event_location_none: 'No address found',
+    event_location_failed: 'Address lookup unreachable',
+    event_location_open_map: 'Show on the map',
     event_description: 'Description', event_description_ph: 'Add description',
 
     // CalDAV modal

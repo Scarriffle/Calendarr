@@ -6,7 +6,7 @@ import { renderAgenda } from './views/agenda.js';
 import { renderQuarter } from './views/quarter.js';
 import { openColorPicker } from './color-picker.js';
 import { openDatePicker, formatDtDisplay } from './date-picker.js';
-import { t, setLang, getLocale } from './i18n.js';
+import { t, setLang, getLocale, getLang } from './i18n.js';
 import { DEFAULT_COLORS, DEFAULT_COLORS_LIGHT, SETTING_GROUPS, SYNCABLE_KEYS, loadLocal, saveLocal, mergeEffective,
          baseColor, setInstanceDefaults, setThemeMode, colorsEditable, resolvedScheme }
   from './settings-sync.js';
@@ -1640,7 +1640,18 @@ function showEventPopup(ev, anchor) {
   document.getElementById('popup-date').textContent = dateText;
   document.getElementById('popup-time').textContent = timeText;
 
-  document.getElementById('popup-location').textContent = ev.location || '';
+  const popupLoc = document.getElementById('popup-location');
+  popupLoc.textContent = '';
+  if (ev.location) {
+    // textContent, so a location is never interpreted as markup.
+    const link = document.createElement('a');
+    link.href = 'https://www.openstreetmap.org/search?query=' + encodeURIComponent(ev.location);
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.title = t('event_location_open_map');
+    link.textContent = ev.location;
+    popupLoc.appendChild(link);
+  }
   document.getElementById('popup-row-location').style.display = ev.location ? '' : 'none';
   const desc = document.getElementById('popup-description');
   desc.innerHTML = renderDescriptionHtml(ev.description || '');
@@ -1986,6 +1997,7 @@ function openNewEventModal(date) {
   document.getElementById('modal-event-title-label').textContent = 'Termin erstellen';
   document.getElementById('ev-title').value = '';
   document.getElementById('ev-location').value = '';
+  closeLocSuggestions();
   document.getElementById('ev-description').value = '';
   document.getElementById('ev-allday').checked = false;
 
@@ -2636,7 +2648,82 @@ function resetRecurrenceUI() {
   document.getElementById('ev-rec-end-until').classList.add('hidden');
 }
 
+// ── Address suggestions for the location field ─────────────────────────────
+// The field stays free text — the list only helps filling it in. The server
+// proxies the lookup (backend/routers/geocode_router.py), so every client gets
+// the same answers and no API key ends up in the browser.
+let locSugTimer = null;
+let locSugSeq = 0;
+
+function closeLocSuggestions() {
+  document.getElementById('ev-location-sug').classList.add('hidden');
+}
+
+function locSugNote(text) {
+  const box = document.getElementById('ev-location-sug');
+  box.innerHTML = '';
+  const note = document.createElement('div');
+  note.className = 'cal-select-section';
+  note.textContent = text;
+  box.appendChild(note);
+  box.classList.remove('hidden');
+}
+
+async function searchLocation(q) {
+  const seq = ++locSugSeq;
+  const lang = (getLang().match(/^[a-z]{2}/) || ['en'])[0];
+  let data;
+  try {
+    data = await api.get(`/geocode?q=${encodeURIComponent(q)}&lang=${lang}`);
+  } catch (err) {
+    // Say that the lookup failed; an empty list would read as "no such address".
+    if (seq === locSugSeq) locSugNote(t('event_location_failed'));
+    return;
+  }
+  if (seq !== locSugSeq) return;        // a newer keystroke already won
+  if (!data.enabled) { closeLocSuggestions(); return; }
+  const results = data.results || [];
+  if (!results.length) { locSugNote(t('event_location_none')); return; }
+
+  const box = document.getElementById('ev-location-sug');
+  box.innerHTML = '';
+  results.forEach(r => {
+    const opt = document.createElement('div');
+    opt.className = 'cal-select-option';
+    opt.textContent = r.label;
+    // mousedown, not click: the input's blur closes the list before a click lands.
+    opt.addEventListener('mousedown', e => {
+      e.preventDefault();
+      document.getElementById('ev-location').value = r.label;
+      locSugSeq++;
+      closeLocSuggestions();
+    });
+    box.appendChild(opt);
+  });
+  box.classList.remove('hidden');
+}
+
+function bindLocationSuggestions() {
+  const input = document.getElementById('ev-location');
+  input.addEventListener('input', () => {
+    clearTimeout(locSugTimer);
+    const q = input.value.trim();
+    if (q.length < 3) { locSugSeq++; closeLocSuggestions(); return; }
+    locSugTimer = setTimeout(() => searchLocation(q), 350);
+  });
+  input.addEventListener('blur', () => setTimeout(closeLocSuggestions, 120));
+  input.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const box = document.getElementById('ev-location-sug');
+    if (box.classList.contains('hidden')) return;
+    e.stopPropagation();              // the list closes, not the dialog
+    locSugSeq++;
+    closeLocSuggestions();
+  });
+}
+
 function bindEventModal() {
+  bindLocationSuggestions();
   document.getElementById('ev-allday').addEventListener('change', e => {
     toggleAlldayFields(e.target.checked);
   });

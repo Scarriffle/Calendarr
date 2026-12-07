@@ -262,6 +262,12 @@ interface CalendarrApi {
     @GET("api/local/calendars/{id}/birthdays")
     suspend fun getBirthdays(@Path("id") id: Int): List<com.scarriffle.calendarr.domain.model.BirthdayEntry>
 
+    @GET("api/geocode")
+    suspend fun geocode(
+        @Query("q") q: String,
+        @Query("lang") lang: String,
+    ): com.scarriffle.calendarr.domain.model.GeoResponse
+
     @POST("api/birthdays/{uid}/action")
     suspend fun birthdayAction(@Path("uid") uid: String, @Body body: RequestBody): Response<ResponseBody>
 

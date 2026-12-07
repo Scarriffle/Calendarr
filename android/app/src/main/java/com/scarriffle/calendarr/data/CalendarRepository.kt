@@ -783,6 +783,12 @@ class CalendarRepository @Inject constructor(
         }
     )
 
+    /** Address suggestions for the editor's location field. Empty when the
+     *  instance has the lookup switched off; a failure is thrown, not hidden —
+     *  an empty list would read as "no such address". */
+    suspend fun geocode(q: String, lang: String): List<com.scarriffle.calendarr.domain.model.GeoSuggestion> =
+        guarded { api.geocode(q, lang).let { if (it.enabled) it.results else emptyList() } }
+
     // ---- Birthdays (Contacts import) ----
 
     suspend fun getBirthdayEntries(calendarId: Int): List<com.scarriffle.calendarr.domain.model.BirthdayEntry> =

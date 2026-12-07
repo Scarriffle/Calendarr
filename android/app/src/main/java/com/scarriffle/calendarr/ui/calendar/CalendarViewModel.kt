@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.scarriffle.calendarr.data.CalendarRepository
 import com.scarriffle.calendarr.data.SettingsStore
 import com.scarriffle.calendarr.data.SyncError
+import com.scarriffle.calendarr.ui.L10n
 import com.scarriffle.calendarr.domain.model.CalEvent
 import com.scarriffle.calendarr.domain.model.CalViewType
 import com.scarriffle.calendarr.domain.model.EventAttachment
@@ -157,6 +158,10 @@ class CalendarViewModel @Inject constructor(
     var birthdaysSyncEnabled: Boolean
         get() = settingsStore.birthdaysSyncEnabled
         set(value) { settingsStore.birthdaysSyncEnabled = value }
+
+    /** Address suggestions for the editor's location field. */
+    suspend fun geocode(q: String, lang: String) =
+        repository.geocode(q, L10n.resolved(lang))
 
     /** The id this device's contact birthdays are filed under; the detail screen
      *  uses it to tell "from this device" from "from another device". */

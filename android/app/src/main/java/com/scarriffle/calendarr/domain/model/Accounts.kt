@@ -115,6 +115,21 @@ data class BirthdayEntry(
     @Json(name = "birthday_state") val birthdayState: String? = null,
 )
 
+/** One address suggestion from GET /api/geocode. The coordinates are only there
+ *  so a client can offer a map link; the event stores the label as free text. */
+@JsonClass(generateAdapter = false)
+data class GeoSuggestion(
+    val label: String = "",
+    val lat: Double? = null,
+    val lon: Double? = null,
+)
+
+@JsonClass(generateAdapter = false)
+data class GeoResponse(
+    val enabled: Boolean = true,
+    val results: List<GeoSuggestion> = emptyList(),
+)
+
 /** A calendar the user can create events in (resolved from all writable sources). */
 data class WritableCalendar(
     val id: String,

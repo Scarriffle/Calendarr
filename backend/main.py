@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import scheduler
 from database import Base, engine
-from routers import admin_router, agenda_router, attachments_router, auth_router, birthdays_router, caldav_router, dav_router, google_router, groups_router, homeassistant_router, ical_router, invites_router, local_router, oidc_router, profile_router, settings_router, users_router
+from routers import admin_router, agenda_router, attachments_router, auth_router, birthdays_router, caldav_router, dav_router, geocode_router, google_router, groups_router, homeassistant_router, ical_router, invites_router, local_router, oidc_router, profile_router, settings_router, users_router
 
 logging.basicConfig(level=logging.INFO)
 
@@ -492,6 +492,7 @@ app.include_router(attachments_router.router, prefix="/api/local", tags=["attach
 app.include_router(attachments_router.public_router, tags=["attachments"])
 app.include_router(birthdays_router.router, prefix="/api/birthdays", tags=["birthdays"])
 app.include_router(groups_router.router, prefix="/api/groups", tags=["groups"])
+app.include_router(geocode_router.router, prefix="/api/geocode", tags=["geocode"])
 app.include_router(ical_router.router, prefix="/api/ical", tags=["ical"])
 app.include_router(google_router.router, prefix="/api/google", tags=["google"])
 app.include_router(homeassistant_router.router, prefix="/api/homeassistant", tags=["homeassistant"])

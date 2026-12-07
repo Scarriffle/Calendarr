@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -40,8 +41,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +60,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.scarriffle.calendarr.domain.model.CalEvent
 import com.scarriffle.calendarr.domain.model.EventAttachment
+import com.scarriffle.calendarr.domain.model.GeoSuggestion
 import com.scarriffle.calendarr.domain.model.ReminderOptions
 import com.scarriffle.calendarr.domain.model.StagedAttachment
 import com.scarriffle.calendarr.domain.model.WritableCalendar
@@ -66,6 +70,7 @@ import com.scarriffle.calendarr.ui.calendar.EditorRequest
 import com.scarriffle.calendarr.ui.calendar.calendarKey
 import com.scarriffle.calendarr.ui.tr
 import com.scarriffle.calendarr.util.colorFromHex
+import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -86,6 +91,7 @@ fun EventEditorSheet(
     defaultDurationMinutes: Int = 60,
     reminderDisabledKeys: Set<String> = emptySet(),
     existingAttachments: List<EventAttachment> = emptyList(),
+    geocode: suspend (String) -> List<GeoSuggestion> = { emptyList() },
     onSave: (WritableCalendar, String, Instant, Instant, Boolean, String, String, String?, Boolean, List<Int>, List<StagedAttachment>, Set<Int>) -> Unit,
 ) {
     val zone = ZoneId.systemDefault()
@@ -100,6 +106,12 @@ fun EventEditorSheet(
     var title by remember { mutableStateOf(template?.title ?: "") }
     var allDay by remember { mutableStateOf(template?.isAllDay ?: false) }
     var location by remember { mutableStateOf(template?.location ?: "") }
+    // Address suggestions. The field stays free text; the list only helps fill
+    // it in. settledLocation is what was loaded or last picked — typing it back
+    // must not start a new lookup.
+    var locationSuggestions by remember { mutableStateOf<List<GeoSuggestion>>(emptyList()) }
+    var locationLookupFailed by remember { mutableStateOf(false) }
+    var settledLocation by remember { mutableStateOf(template?.location ?: "") }
     var description by remember { mutableStateOf(template?.notes ?: "") }
     var color by remember { mutableStateOf(template?.color) }
     var isPrivate by remember { mutableStateOf(template?.isPrivate ?: false) }
@@ -241,6 +253,53 @@ fun EventEditorSheet(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+            // Keyed on the field: a new keystroke cancels the pending effect,
+            // which is the debounce — the text only goes out once typing stops.
+            LaunchedEffect(location) {
+                val query = location.trim()
+                if (query.length < 3 || query == settledLocation) {
+                    locationSuggestions = emptyList()
+                    locationLookupFailed = false
+                    return@LaunchedEffect
+                }
+                delay(350)
+                runCatching { geocode(query) }
+                    .onSuccess { locationSuggestions = it; locationLookupFailed = false }
+                    .onFailure {
+                        // Say it failed; an empty list reads as "no such address".
+                        locationSuggestions = emptyList()
+                        locationLookupFailed = true
+                    }
+            }
+            locationSuggestions.forEach { suggestion ->
+                TextButton(
+                    onClick = {
+                        settledLocation = suggestion.label
+                        location = suggestion.label
+                        locationSuggestions = emptyList()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(
+                        Icons.Filled.LocationOn, contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.size(8.dp))
+                    Text(
+                        suggestion.label,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            if (locationLookupFailed) {
+                Text(
+                    tr("event.location_failed"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Spacer(Modifier.size(12.dp))
             OutlinedTextField(
                 value = description,

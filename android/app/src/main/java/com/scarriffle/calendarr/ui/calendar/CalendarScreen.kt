@@ -411,6 +411,7 @@ fun CalendarScreen(
             request = req,
             writableCalendars = state.writableCalendars,
             existingAttachments = if (req.existing?.source == "local") editorAttachments else emptyList(),
+            geocode = { query -> vm.geocode(query, lang) },
             onDismiss = { editor = null },
             defaultDurationMinutes = vm.defaultEventDurationMinutes,
             reminderDisabledKeys = state.reminderDisabledKeys,

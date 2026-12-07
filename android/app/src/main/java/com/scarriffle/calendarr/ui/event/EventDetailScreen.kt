@@ -1,5 +1,6 @@
 package com.scarriffle.calendarr.ui.event
 
+import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -79,6 +80,7 @@ fun EventDetailScreen(
     onOpenAttachment: (EventAttachment) -> Unit = {},
 ) {
     val lang = LocalLang.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     var confirmDelete by remember { mutableStateOf(false) }
     val canEdit = event.source in setOf("local", "caldav", "homeassistant", "google")
     val canDelete = canEdit
@@ -118,7 +120,9 @@ fun EventDetailScreen(
                 Spacer(Modifier.height(20.dp))
 
                 DetailRow(Icons.Filled.Schedule, eventDateRange(event, lang))
-                if (event.location.isNotBlank()) DetailRow(Icons.Filled.LocationOn, event.location)
+                if (event.location.isNotBlank()) {
+                    DetailRow(Icons.Filled.LocationOn, event.location) { openMap(context, event.location) }
+                }
                 if (event.notes.isNotBlank()) DetailRow(Icons.Filled.Notes, event.notes)
                 if (event.calendarName.isNotBlank()) DetailRow(Icons.Filled.CalendarMonth, event.calendarName)
                 DetailRow(Icons.Filled.Dns, event.source.replaceFirstChar { it.uppercase() })
@@ -223,12 +227,31 @@ fun EventDetailScreen(
 }
 
 @Composable
-private fun DetailRow(icon: ImageVector, text: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.Top) {
+private fun DetailRow(icon: ImageVector, text: String, onClick: (() -> Unit)? = null) {
+    val row = Modifier.fillMaxWidth()
+        .let { if (onClick != null) it.clickable(onClick = onClick) else it }
+        .padding(vertical = 8.dp)
+    Row(row, verticalAlignment = Alignment.Top) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(14.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge)
     }
+}
+
+/** Shows the location on a map. The field holds free text, not coordinates, so
+ *  the map searches for it. A device without a maps app falls back to the
+ *  browser rather than doing nothing. */
+private fun openMap(context: android.content.Context, location: String) {
+    val query = android.net.Uri.encode(location)
+    val geo = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=$query"))
+    val web = Intent(
+        Intent.ACTION_VIEW,
+        android.net.Uri.parse("https://www.openstreetmap.org/search?query=$query"),
+    )
+    // Only a device with neither a maps app nor a browser ends up with nothing,
+    // and there is no better place to report that from a tap on a row.
+    runCatching { context.startActivity(geo) }
+        .recoverCatching { context.startActivity(web) }
 }
 
 /** Human-readable size, matching what the web and iOS show. */

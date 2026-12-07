@@ -505,6 +505,7 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 .cal-select-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
 .cal-select-gicon { display: inline-flex; color: var(--text-2); flex-shrink: 0; }
 .cal-select-gicon svg { display: block; }
+.loc-field { position: relative; }
 .cal-select-menu {
   position: absolute; left: 0; right: 0; top: calc(100% + 4px);
   background: var(--bg-surface);

@@ -273,6 +273,16 @@ class CalendarrAPI {
         _ = try await request("/api/birthdays/\(enc)/action", method: "POST", body: body)
     }
 
+    /// Address suggestions for the editor's location field. The server proxies
+    /// the lookup, so every client sees the same answers (backend
+    /// routers/geocode_router.py). An error is thrown rather than swallowed:
+    /// an empty list would read as "no such address".
+    func geocode(query: String, lang: String) async throws -> [GeoSuggestion] {
+        let q = query.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? query
+        let data = try await request("/api/geocode?q=\(q)&lang=\(lang)")
+        return (try? JSONDecoder().decode(GeoResponse.self, from: data))?.resultsIfEnabled ?? []
+    }
+
     func getICalSubscriptions() async throws -> [ICalSubscription] {
         let data = try await request("/api/ical/subscriptions")
         return (try? JSONDecoder().decode([ICalSubscription].self, from: data)) ?? []
@@ -810,4 +820,21 @@ class CalendarrAPI {
     func exportICS(calendarId: Int) async throws -> Data {
         return try await request("/api/local/calendars/\(calendarId)/export")
     }
+}
+
+/// One address suggestion from `GET /api/geocode`. The coordinates are only
+/// there so a caller can offer a map link; they are not stored on the event —
+/// the location stays a free-text string.
+struct GeoSuggestion: Codable, Identifiable, Hashable {
+    let label: String
+    let lat: Double?
+    let lon: Double?
+    var id: String { label }
+}
+
+struct GeoResponse: Codable {
+    let enabled: Bool
+    let results: [GeoSuggestion]
+    /// Empty when the instance has the lookup switched off, so the UI shows nothing.
+    var resultsIfEnabled: [GeoSuggestion] { enabled ? results : [] }
 }

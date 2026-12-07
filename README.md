@@ -115,6 +115,8 @@ Configuration is done via environment variables. The `install.sh` script generat
 | `ICAL_REFRESH_MINUTES` | `15` | How often iCal subscriptions are checked in the background |
 | `MAIL_POLL_MINUTES` | `5` | How often the watched mailbox is read |
 | `OIDC_PROVIDERS` | — | Comma-separated provider keys, e.g. `authentik` *(optional)* |
+| `GEOCODE_ENABLED` | `1` | `0` turns off the address suggestions in the location field |
+| `GEOCODE_URL` | `https://photon.komoot.io/api` | Photon instance used for the suggestions — point it at your own to keep the typed text in-house |
 
 Per provider `<KEY>` listed in `OIDC_PROVIDERS` (variable names are uppercased):
 
@@ -232,6 +234,24 @@ the web UI and the mobile apps only.
 
 `PUBLIC_BASE_URL` must be set for the links to be correct behind a reverse
 proxy; without a usable base URL the `ATTACH` line is omitted entirely.
+
+### Address suggestions in the location field
+
+The event editor offers address suggestions while you type. The lookup does not
+happen in the browser or the app: the server proxies it (`GET /api/geocode`, login
+required), so all three clients get the same answers, no API key is handed out,
+and the upstream service can be swapped in one place. The location itself stays a
+free-text string — nothing about the event payload changes, and no coordinates
+are stored.
+
+Upstream is [Photon](https://github.com/komoot/photon) (OpenStreetMap data),
+which is built for type-ahead and free to use. Weigh this honestly: with the
+default `GEOCODE_URL` the text typed into the location field is sent to
+`photon.komoot.io`, a server you do not run. The clients wait until typing stops
+and only ask from three characters on, and answers are cached for ten minutes,
+but the text does leave the house. Run your own Photon and set `GEOCODE_URL` to
+it if that is not acceptable, or set `GEOCODE_ENABLED=0` — the clients then hide
+the suggestion list and the field behaves as it did before.
 
 ### Background jobs
 

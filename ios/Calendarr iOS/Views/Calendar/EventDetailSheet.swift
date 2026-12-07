@@ -73,6 +73,14 @@ struct EventDetailSheet: View {
         }
     }
 
+    /// Apple Maps for the location. The field holds free text, not coordinates,
+    /// so the map searches for it; nil when nothing survives encoding.
+    private func mapsURL(for location: String) -> URL? {
+        guard let q = location.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
+              !q.isEmpty else { return nil }
+        return URL(string: "https://maps.apple.com/?q=\(q)")
+    }
+
     private var eventBody: some View {
         NavigationStack {
             List {
@@ -96,7 +104,13 @@ struct EventDetailSheet: View {
                     Label(timeString, systemImage: "clock")
 
                     if !event.location.isEmpty {
-                        Label(event.location, systemImage: "mappin.and.ellipse")
+                        if let mapURL = mapsURL(for: event.location) {
+                            Link(destination: mapURL) {
+                                Label(event.location, systemImage: "mappin.and.ellipse")
+                            }
+                        } else {
+                            Label(event.location, systemImage: "mappin.and.ellipse")
+                        }
                     }
 
                     if !event.notes.isEmpty {
