@@ -3811,7 +3811,14 @@ function settingRowHtml(def) {
       return `<option value="${raw}"${sel}>${escHtml(lbl)}</option>`;
     }).join('') + '</select>';
   } else if (def.type === 'time') {
-    valueHtml = `<input type="time" class="settings-time" data-stime="${def.key}" value="${escHtml(val || '09:00')}" />`;
+    // A select in half-hour steps instead of <input type="time">: the browser's
+    // own time picker cannot be styled and looked out of place.
+    const cur = val || '09:00';
+    const times = [];
+    for (let m = 0; m < 24 * 60; m += 30) times.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+    if (!times.includes(cur)) times.push(cur), times.sort();   // keep an older off-grid value
+    valueHtml = `<select data-stime="${def.key}">` + times.map(v =>
+      `<option value="${v}"${v === cur ? ' selected' : ''}>${v}</option>`).join('') + '</select>';
   } else if (def.type === 'toggle') {
     valueHtml = `<button type="button" class="sync-toggle ${val ? 'on' : ''}" data-vtoggle="${def.key}" role="switch" aria-checked="${!!val}"></button>`;
   } else if (def.type === 'color') {
@@ -3835,7 +3842,8 @@ function settingRowHtml(def) {
       `<button type="button" class="group-icon-opt ${cur === k ? 'on' : ''}" data-share-icon="${k}" title="${k}">${shareIconSvg(k, 18)}</button>`
     ).join('') + '</div>';
   }
-  return `<div class="settings-row" data-row="${def.key}">
+  const hidden = def.key === 'allday_reminder_time' && state.settings.allday_reminder_days == null ? ' hidden' : '';
+  return `<div class="settings-row${hidden}" data-row="${def.key}">
     <button type="button" class="sync-icon ${synced ? 'on' : ''}" data-sync="${def.key}" role="switch" aria-checked="${synced}" title="${escHtml(t('settings_sync_this'))}"><span class="si-on">${SYNC_ICON_SVG}</span><span class="si-off">${SYNC_OFF_ICON_SVG}</span></button>
     <div class="settings-row-name">${escHtml(t(def.labelKey))}</div>
     <div class="settings-row-value">${valueHtml}</div>
@@ -3854,6 +3862,14 @@ function wireSettingRow(def) {
     syncBtn.setAttribute('aria-checked', String(on));
     updateSyncAllToggle();
   });
+
+  if (def.key === 'allday_reminder_days') {
+    // The time only matters while all-day reminders are on.
+    const sel = row.querySelector('[data-skey]');
+    if (sel) sel.addEventListener('change', () => {
+      document.querySelector('[data-row="allday_reminder_time"]')?.classList.toggle('hidden', sel.value === '');
+    });
+  }
 
   if (def.type === 'select') {
     // Hour height affects the theme — preview it live; other selects apply on Save.
