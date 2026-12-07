@@ -110,7 +110,9 @@ struct CalendarHostView: View {
 
     private var drawerWidth: CGFloat {
         let available = containerWidth > 0 ? containerWidth : 360
-        return min(available - 40, 360)
+        // 300 of a 390pt phone, as the prototype draws it — the scrim beside it
+        // is what says the menu is a layer over the calendar.
+        return min(available - 86, 320)
     }
 
     private func closeDrawer() {
@@ -170,59 +172,68 @@ struct CalendarHostView: View {
 
     // MARK: – Top bar
 
-    /// Top bar: the hamburger on the left, "Today" and the view dropdown on the
-    /// right. No gear here and no bottom tab bar — navigation lives in the side
-    /// menu (docs/REDESIGN-APPS.md, "Handy"). The period title is NOT in this
-    /// row; it gets its own full-width line below.
+    /// Top bar: the hamburger on the left, "Today" and — where the window is
+    /// wide enough — the view switcher on the right. No gear here and no bottom
+    /// tab bar; navigation lives in the side menu (docs/REDESIGN-APPS.md,
+    /// "Handy"). The period title is NOT in this row; it gets its own
+    /// full-width line below.
     @ViewBuilder private var barContents: some View {
         HStack(spacing: Theme.Space.sm) {
             if !hideMenuButton { menuButton }
             Spacer(minLength: Theme.Space.sm)
+            if isWide { viewSwitcher.frame(maxWidth: 440) }
             Button(L10n.t("nav.today", appLang)) { store.moveToToday() }
                 .font(Theme.font(Theme.TypeSize.bodyLarge, .semibold))
                 .lineLimit(1).fixedSize()
-            viewMenu
         }
         .padding(.horizontal, Theme.Space.sm)
         .frame(height: 48)
     }
 
-    /// Which views the dropdown offers. Quarter only where there is room for it
+    /// iPad, Mac and a wide Split View have room to spell the views out next to
+    /// "Today"; a phone gets them on their own line instead.
+    private var isWide: Bool { containerWidth >= 700 }
+
+    /// Which views the switcher offers. Quarter only where there is room for it
     /// (iPad, Mac and web); the view currently shown is always listed, so a
     /// quarter carried over from a wide window can still be left behind.
     private var viewOptions: [CalViewType] {
         var opts: [CalViewType] = [.day, .week, .month]
-        if containerWidth >= 700 { opts.append(.quarter) }
+        if isWide { opts.append(.quarter) }
         opts.append(.agenda)
         if !opts.contains(store.viewType) { opts.append(store.viewType) }
         return opts
     }
 
-    /// The view switcher: current view plus a chevron, the menu marking the
-    /// active entry. A dropdown, not a segmented control and not a tab bar.
-    private var viewMenu: some View {
-        Menu {
+    /// The view switcher: every view spelled out, the current one filled. A
+    /// dropdown hid four words behind a tap even on an iPad, where the top bar
+    /// has room to spare — so the options are the control. Each segment takes an
+    /// equal share of whatever width it is given, which is how the same view
+    /// works both inline on a wide window and full width on a phone.
+    private var viewSwitcher: some View {
+        HStack(spacing: 2) {
             ForEach(viewOptions, id: \.self) { vt in
+                let on = store.viewType == vt
                 Button { store.viewType = vt } label: {
-                    if store.viewType == vt {
-                        Label(vt.label(appLang), systemImage: "checkmark")
-                    } else {
-                        Text(vt.label(appLang))
-                    }
+                    Text(vt.label(appLang))
+                        .font(Theme.font(Theme.TypeSize.body, on ? .semibold : .medium))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .foregroundStyle(on ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 32)
+                        .background(
+                            RoundedRectangle(cornerRadius: 7)
+                                .fill(on ? Color.accentColor.opacity(0.20) : .clear)
+                        )
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? [.isSelected] : [])
             }
-        } label: {
-            HStack(spacing: Theme.Space.xs) {
-                Text(store.viewType.label(appLang))
-                    .font(Theme.font(Theme.TypeSize.bodyLarge, .semibold))
-                    .lineLimit(1)
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 11, weight: .semibold))
-            }
-            .padding(.horizontal, Theme.Space.md)
-            .padding(.vertical, 7)
-            .background(Color(hex: segmentHex), in: Capsule())
         }
+        .padding(3)
+        .background(Color(hex: segmentHex), in: RoundedRectangle(cornerRadius: 10))
         .accessibilityLabel(L10n.t("view.change", appLang))
     }
 
@@ -260,6 +271,11 @@ struct CalendarHostView: View {
         VStack(spacing: 0) {
             barContents
             titleBar
+            if !isWide {
+                viewSwitcher
+                    .padding(.horizontal, Theme.Space.md)
+                    .padding(.bottom, Theme.Space.sm)
+            }
         }
         .background(
             surfaceHex.isEmpty ? AnyShapeStyle(Material.bar) : AnyShapeStyle(Color(hex: surfaceHex))

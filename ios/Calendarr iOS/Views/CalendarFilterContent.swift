@@ -9,10 +9,13 @@ private struct CalRow: Identifiable {
     let readOnly: Bool
 }
 
-/// The calendar-visibility list, extracted so both the modal `CalendarFilterSheet`
-/// and the side drawer render the same rows/logic. A single flat, drag-reorderable
-/// list (no per-source grouping); visibility is client-side (`CalendarStore`),
-/// order is device-local (`CalendarStore.calendarOrder`, mirrors the web).
+/// The calendar-visibility rows, extracted so both the modal `CalendarFilterSheet`
+/// and the side menu render the same rows/logic. This view is List *content* —
+/// sections, not a List — so the side menu can hold it inside its own single
+/// scroll instead of nesting a second one. A flat, drag-reorderable list (no
+/// per-source grouping); a long press on a row picks it up, which is why there
+/// is no sort button. Visibility is client-side (`CalendarStore`), order is
+/// device-local (`CalendarStore.calendarOrder`, mirrors the web).
 struct CalendarFilterContent: View {
     let api: CalendarrAPI
     let store: CalendarStore
@@ -29,55 +32,33 @@ struct CalendarFilterContent: View {
     @State private var reminderDisabled: Set<String> = []
     @State private var allKeys: Set<String> = []
     @State private var rows: [CalRow] = []
-    @State private var isSorting = false
     @State private var groupDetail: CalGroup? = nil
     @State private var hiddenGroup: Set<String> = []
 
     var body: some View {
         Group {
             if isLoading {
-                ProgressView(L10n.t("filter.loading", appLang))
+                ProgressView(L10n.t("filter.loading", appLang)).drawerRow()
             } else if store.activeGroup != nil {
                 groupFilterList
             } else if allKeys.isEmpty {
-                Text(L10n.t("filter.empty", appLang)).foregroundStyle(.secondary)
+                Text(L10n.t("filter.empty", appLang)).foregroundStyle(.secondary).drawerRow()
             } else {
-                VStack(spacing: 0) {
-                    controlBar
-                    List {
-                        ForEach(rows) { cal in row(cal) }
-                            .onMove(perform: move)
-                        if !banished.isEmpty {
-                            Section {
-                                Text(L10n.t("filter.banished_footer", appLang))
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
+                Section {
+                    ForEach(rows) { cal in row(cal) }
+                        .onMove(perform: move)
+                    if !banished.isEmpty {
+                        Text(L10n.t("filter.banished_footer", appLang))
+                            .font(Theme.font(Theme.TypeSize.caption))
+                            .foregroundStyle(.secondary)
+                            .drawerRow()
                     }
-                    .listStyle(.plain)
-                    .environment(\.editMode, .constant(isSorting ? .active : .inactive))
+                } header: {
+                    DrawerSectionHeader(L10n.t("filter.title", appLang)).drawerRow()
                 }
             }
         }
         .task { await load() }
-    }
-
-    // Section header + sort toggle, above the list so it stays tappable while
-    // the list is in edit mode. (No show/hide-all buttons — rarely needed with a
-    // handful of calendars, and the web has none either.)
-    private var controlBar: some View {
-        HStack {
-            Text(L10n.t("filter.title", appLang))
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
-            Spacer()
-            Button(isSorting ? L10n.t("filter.done", appLang) : L10n.t("filter.sort", appLang)) {
-                withAnimation { isSorting.toggle() }
-            }
-            .buttonStyle(.borderless)
-            .font(.subheadline)
-        }
-        .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 4)
     }
 
     private func move(from source: IndexSet, to destination: Int) {
@@ -89,25 +70,23 @@ struct CalendarFilterContent: View {
     private func row(_ cal: CalRow) -> some View {
         let isVisible = !hidden.contains(cal.id)
         let muted = reminderDisabled.contains(cal.id)
-        HStack(spacing: 8) {
+        HStack(spacing: Theme.Space.sm) {
             Button {
                 if isVisible { hidden.insert(cal.id) } else { hidden.remove(cal.id) }
                 store.setCalendarHidden(cal.id, hidden: isVisible)
             } label: {
-                HStack(spacing: 12) {
-                    Circle()
-                        .fill(Color(hex: cal.colorHex))
-                        .frame(width: 14, height: 14)
-                        .opacity(isVisible ? 1.0 : 0.35)
+                HStack(spacing: Theme.Space.md) {
+                    // The prototype's check box: the calendar's own colour, with
+                    // a tick while it is shown. It replaces the colour dot plus
+                    // eye icon — two controls that said the same thing.
+                    CalendarCheckBox(colorHex: cal.colorHex, checked: isVisible)
                     Text(cal.name)
+                        .font(Theme.font(Theme.TypeSize.bodyLarge, .medium))
                         .foregroundStyle(isVisible ? .primary : .secondary)
-                        .strikethrough(!isVisible, color: .secondary)
                     if cal.readOnly {
                         Image(systemName: "lock.fill").font(.caption2).foregroundStyle(.secondary)
                     }
-                    Spacer()
-                    Image(systemName: isVisible ? "eye" : "eye.slash")
-                        .foregroundStyle(isVisible ? Color.accentColor : .secondary)
+                    Spacer(minLength: 0)
                 }
                 .contentShape(Rectangle())
             }
@@ -125,6 +104,8 @@ struct CalendarFilterContent: View {
             .buttonStyle(.borderless)
             .accessibilityLabel(L10n.t(muted ? "filter.reminders_on" : "filter.reminders_off", appLang))
         }
+        .frame(minHeight: 40)
+        .drawerRow(vertical: 1)
         .contextMenu {
             Button(role: .destructive) {
                 hidden.remove(cal.id)
@@ -153,17 +134,15 @@ struct CalendarFilterContent: View {
     @ViewBuilder
     private var groupFilterList: some View {
         if let g = groupDetail {
-            List {
-                Section(header: Label(g.name, systemImage: GroupIcons.symbol(g.icon))) {
-                    ForEach((g.members ?? []).filter { $0.sharesCalendar }) { m in
-                        groupRow(name: m.displayName ?? "—",
-                                 colorHex: m.color ?? "#4285f4",
-                                 key: CalendarStore.groupMemberKey(m.id))
-                    }
-                    groupRow(name: L10n.t("group.calendar", appLang),
-                             colorHex: g.groupCalendarColor ?? "#4285f4",
-                             key: CalendarStore.groupCalendarKey)
+            Section(header: Label(g.name, systemImage: GroupIcons.symbol(g.icon))) {
+                ForEach((g.members ?? []).filter { $0.sharesCalendar }) { m in
+                    groupRow(name: m.displayName ?? "—",
+                             colorHex: m.color ?? "#4285f4",
+                             key: CalendarStore.groupMemberKey(m.id))
                 }
+                groupRow(name: L10n.t("group.calendar", appLang),
+                         colorHex: g.groupCalendarColor ?? "#4285f4",
+                         key: CalendarStore.groupCalendarKey)
             }
         } else {
             Text(L10n.t("filter.empty", appLang)).foregroundStyle(.secondary)
@@ -177,21 +156,18 @@ struct CalendarFilterContent: View {
             if isVisible { hiddenGroup.insert(key) } else { hiddenGroup.remove(key) }
             store.setGroupKeyHidden(key, hidden: isVisible)
         } label: {
-            HStack(spacing: 12) {
-                Circle()
-                    .fill(Color(hex: colorHex))
-                    .frame(width: 14, height: 14)
-                    .opacity(isVisible ? 1.0 : 0.35)
+            HStack(spacing: Theme.Space.md) {
+                CalendarCheckBox(colorHex: colorHex, checked: isVisible)
                 Text(name)
+                    .font(Theme.font(Theme.TypeSize.bodyLarge, .medium))
                     .foregroundStyle(isVisible ? .primary : .secondary)
-                    .strikethrough(!isVisible, color: .secondary)
-                Spacer()
-                Image(systemName: isVisible ? "eye" : "eye.slash")
-                    .foregroundStyle(isVisible ? Color.accentColor : .secondary)
+                Spacer(minLength: 0)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .frame(minHeight: 40)
+        .drawerRow(vertical: 1)
     }
 
     private func load() async {

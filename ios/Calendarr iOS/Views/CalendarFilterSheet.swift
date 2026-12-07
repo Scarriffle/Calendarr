@@ -10,7 +10,10 @@ struct CalendarFilterSheet: View {
 
     var body: some View {
         NavigationStack {
-            CalendarFilterContent(api: api, store: store)
+            // The content is list sections now (the side menu holds it inside
+            // its own single scroll), so the sheet brings the List.
+            List { CalendarFilterContent(api: api, store: store) }
+                .listStyle(.plain)
                 .navigationTitle(L10n.t("filter.title", appLang))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {

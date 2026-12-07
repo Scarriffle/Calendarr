@@ -2176,6 +2176,34 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 .sidebar-backdrop { display: none; }
 
 /* Mobile-only UI elements: hidden on desktop ───────────── */
+/* The view choice. Spelled out as a segmented control wherever the top bar has
+   the room; the dropdown is only the narrow-screen fallback, and both carry the
+   same five data-mobile-view buttons so one handler drives them. */
+.view-seg {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--bg-surface);
+  border-radius: var(--radius-field);
+}
+.view-seg-btn {
+  border: 0; background: transparent;
+  height: 30px; padding: 0 12px;
+  border-radius: 6px;
+  font: inherit; font-size: var(--fs-body); font-weight: 500;
+  color: var(--text-2); white-space: nowrap; cursor: pointer;
+}
+.view-seg-btn:hover { color: var(--text-1); }
+.view-seg-btn.active {
+  font-weight: 600;
+  color: var(--text-1);
+  background: color-mix(in srgb, var(--primary) 20%, var(--bg-surface));
+}
+@media (min-width: 900px) {
+  .view-seg { display: flex; }
+  .view-mobile-wrapper { display: none; }
+}
 .view-mobile-wrapper { position: relative; display: inline-block; }
 .view-dd-btn { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .view-dd-btn svg { width: 14px; height: 14px; }

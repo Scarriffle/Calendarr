@@ -1369,15 +1369,17 @@ function bindTopbar() {
         viewMobileDropdown.classList.add('hidden');
       }
     });
-    viewMobileDropdown.querySelectorAll('[data-mobile-view]').forEach(btn => {
-      btn.onclick = () => {
-        state.currentView = btn.dataset.mobileView;
-        updateViewButtons();
-        fetchAndRender();
-        viewMobileDropdown.classList.add('hidden');
-      };
-    });
   }
+  // Both the segmented control and the dropdown carry data-mobile-view, so one
+  // loop wires whichever of the two the viewport shows.
+  document.querySelectorAll('[data-mobile-view]').forEach(btn => {
+    btn.onclick = () => {
+      state.currentView = btn.dataset.mobileView;
+      updateViewButtons();
+      fetchAndRender();
+      viewMobileDropdown?.classList.add('hidden');
+    };
+  });
 
   // Settings entry inside the user dropdown (mobile)
   const settingsFromUser = document.getElementById('btn-settings-from-user');

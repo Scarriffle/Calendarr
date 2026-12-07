@@ -111,6 +111,15 @@
     </div>
     <div class="topbar-center">
       <button class="btn btn-ghost" id="btn-today" data-i18n="btn_today">Heute</button>
+      <!-- The view choice, spelled out where there is room; the dropdown below
+           is the same five buttons for narrow screens (CSS swaps them). -->
+      <div class="view-seg" role="radiogroup" aria-label="Ansicht">
+        <button class="view-seg-btn" role="radio" data-mobile-view="quarter" data-i18n="view_quarter">Quartal</button>
+        <button class="view-seg-btn" role="radio" data-mobile-view="month" data-i18n="view_month">Monat</button>
+        <button class="view-seg-btn" role="radio" data-mobile-view="week" data-i18n="view_week">Woche</button>
+        <button class="view-seg-btn" role="radio" data-mobile-view="day" data-i18n="view_day">Tag</button>
+        <button class="view-seg-btn" role="radio" data-mobile-view="agenda" data-i18n="view_agenda">Termine</button>
+      </div>
       <div class="view-mobile-wrapper">
         <button class="btn btn-ghost view-dd-btn" id="btn-view-mobile" title="Ansicht wählen" aria-label="Ansicht wählen" aria-haspopup="menu">
           <span id="view-dd-label">Monat</span>

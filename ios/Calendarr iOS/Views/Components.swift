@@ -201,3 +201,60 @@ struct ThemeSection<Content: View>: View {
         }
     }
 }
+
+/// The check box in front of a calendar name (prototype "Prototyp – Handy",
+/// side menu): the calendar's own colour with a tick while it is shown, an
+/// empty outline while it is hidden. The tick picks dark or white by contrast,
+/// so a pale calendar colour keeps a readable mark.
+struct CalendarCheckBox: View {
+    let colorHex: String
+    let checked: Bool
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 6)
+            .fill(checked ? Color(hex: colorHex) : .clear)
+            .frame(width: 20, height: 20)
+            .overlay {
+                RoundedRectangle(cornerRadius: 6)
+                    .strokeBorder(Color(hex: colorHex).opacity(checked ? 0 : 0.7), lineWidth: 1.5)
+            }
+            .overlay {
+                if checked {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(Color(hex: Theme.onColor(colorHex)))
+                }
+            }
+    }
+}
+
+/// A section label in the side menu: small, upper case, wide-tracked — the
+/// prototype's "MEINE KALENDER" / "GRUPPEN".
+struct DrawerSectionHeader: View {
+    let title: String
+    @AppStorage("textColor")    private var textHex = ""
+    @AppStorage("textContrast") private var textContrast = 3
+
+    init(_ title: String) { self.title = title }
+
+    var body: some View {
+        Text(title.uppercased())
+            .font(Theme.font(Theme.TypeSize.label, .semibold))
+            .tracking(0.7)
+            .foregroundStyle(themeColor(textHex, Theme.dark.text)
+                .opacity(secondaryTextOpacity(textContrast)))
+            .textCase(nil)
+    }
+}
+
+/// Row chrome for the side menu's single list: no cell background, no hairline,
+/// the prototype's 12pt gutter. Applied to every row of the menu — including
+/// the calendar rows, which the filter sheet shows with the same chrome.
+extension View {
+    func drawerRow(vertical: CGFloat = 3) -> some View {
+        self.listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: vertical, leading: Theme.Space.md,
+                                      bottom: vertical, trailing: Theme.Space.md))
+    }
+}

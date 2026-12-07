@@ -7,9 +7,12 @@ enum MenuDestination: String, Identifiable {
     var id: String { rawValue }
 }
 
-/// The side menu (☰). REDESIGN-APPS.md lists its contents: my calendars with
-/// check marks, groups, accounts, profile, settings. The old gear that opened a
-/// separate menu sheet is gone — the entries live here.
+/// The side menu (☰), as the "Prototyp – Handy" artboard draws it: the wordmark,
+/// "Meine Kalender" with coloured check boxes, "Gruppen", and the account
+/// entries pinned to the bottom. It is ONE list, so the whole menu scrolls
+/// together — the old split (fixed header, scrolling middle, fixed footer) is
+/// what made it read as three stacked panes. The calendar rows reorder by long
+/// press, the same list that holds everything else.
 struct CalendarDrawer: View {
     let api: CalendarrAPI
     let store: CalendarStore
@@ -21,7 +24,6 @@ struct CalendarDrawer: View {
 
     @Environment(AppState.self) private var appState
     @AppStorage("appLanguage")     private var appLang = "system"
-    @AppStorage("backgroundColor") private var bgHex = ""
     @AppStorage("surfaceColor")    private var surfaceHex = ""
     @AppStorage("textColor")       private var textHex = ""
     @AppStorage("lineColor")       private var lineHex = ""
@@ -34,102 +36,93 @@ struct CalendarDrawer: View {
     private var lineColor: Color { themeColor(lineHex, Theme.dark.line) }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            if !groups.isEmpty {
-                rule
-                groupSwitcher
-            }
-            rule
-            // The calendar list keeps its own List: the rows are drag-sortable,
-            // which only works inside one.
+        List {
+            brandRow
             CalendarFilterContent(api: api, store: store)
-            rule
-            menuEntries
+            groupSection
+            footerSection
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(themeColor(bgHex, Theme.dark.bg))
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(themeColor(surfaceHex, Theme.dark.surface))
         .foregroundStyle(textColor)
+        .overlay(alignment: .trailing) {
+            Rectangle().fill(lineColor).frame(width: 0.5)
+        }
     }
 
-    private var rule: some View {
-        Rectangle().fill(lineColor).frame(height: 0.5)
-    }
+    // MARK: – Wordmark
 
-    // MARK: – Header
-
-    private var header: some View {
-        HStack(spacing: 14) {
-            Circle()
-                .fill(accentColor)
-                .frame(width: 44, height: 44)
-                .overlay {
-                    Text(appState.username.prefix(1).uppercased())
-                        .font(Theme.font(Theme.TypeSize.title, .bold))
-                        .foregroundStyle(Color(hex: Theme.onColor(primaryHex.isEmpty ? Theme.dark.accent : primaryHex)))
-                }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(appState.username)
-                    .font(Theme.font(Theme.TypeSize.bodyLarge, .semibold))
-                    .lineLimit(1)
-                Text(appState.serverURL
-                    .replacingOccurrences(of: "https://", with: "")
-                    .replacingOccurrences(of: "http://", with: ""))
-                    .font(Theme.font(Theme.TypeSize.caption))
-                    .foregroundStyle(mutedColor)
-                    .lineLimit(1)
-            }
+    private var brandRow: some View {
+        HStack(spacing: Theme.Space.sm) {
+            Image(systemName: "calendar")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Color(hex: Theme.onColor(primaryHex.isEmpty ? Theme.dark.accent : primaryHex)))
+                .frame(width: 28, height: 28)
+                .background(accentColor, in: RoundedRectangle(cornerRadius: 8))
+            Text("Calendarr")
+                .font(Theme.font(Theme.TypeSize.headline, .bold))
             Spacer(minLength: 0)
-            Button { onClose() } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(mutedColor)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(L10n.t("common.close", appLang))
+            Text(appState.username)
+                .font(Theme.font(Theme.TypeSize.caption))
+                .foregroundStyle(mutedColor)
+                .lineLimit(1)
         }
-        .padding(.horizontal, Theme.Space.lg)
-        .padding(.top, Theme.Space.xl)
-        .padding(.bottom, Theme.Space.lg)
+        .padding(.top, Theme.Space.lg)
+        .padding(.bottom, Theme.Space.sm)
+        .drawerRow()
     }
 
-    private var groupSwitcher: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: Theme.Space.sm) {
-                chip(label: L10n.t("groups.personal", appLang),
-                     systemImage: "person",
-                     selected: store.activeGroup == nil) { onSwitchGroup(nil) }
+    // MARK: – Groups
+
+    /// Groups as rows, not chips in a sideways scroll: the prototype lists them,
+    /// and "Persönlich" is the row that leaves a group again.
+    @ViewBuilder private var groupSection: some View {
+        if !groups.isEmpty {
+            Section {
+                groupRow(label: L10n.t("groups.personal", appLang),
+                         symbol: "person",
+                         selected: store.activeGroup == nil) { onSwitchGroup(nil) }
                 ForEach(groups) { g in
-                    chip(label: g.name,
-                         systemImage: GroupIcons.symbol(g.icon),
-                         selected: store.activeGroup?.id == g.id) { onSwitchGroup(g) }
+                    groupRow(label: g.name,
+                             symbol: GroupIcons.symbol(g.icon),
+                             selected: store.activeGroup?.id == g.id) { onSwitchGroup(g) }
                 }
+            } header: {
+                DrawerSectionHeader(L10n.t("groups.title", appLang)).drawerRow()
             }
-            .padding(.horizontal, Theme.Space.lg)
-            .padding(.vertical, Theme.Space.md)
         }
-        .scrollIndicators(.hidden)
     }
 
-    private func chip(label: String, systemImage: String, selected: Bool, action: @escaping () -> Void) -> some View {
+    private func groupRow(label: String, symbol: String, selected: Bool,
+                          action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(label, systemImage: systemImage)
-                .font(Theme.font(Theme.TypeSize.label, .medium))
-                .padding(.horizontal, 12).padding(.vertical, 7)
-                .background(
-                    Capsule().fill(selected ? accentColor : themeColor(surfaceHex, Theme.dark.surface))
-                )
-                .foregroundStyle(selected
-                    ? Color(hex: Theme.onColor(primaryHex.isEmpty ? Theme.dark.accent : primaryHex))
-                    : textColor)
+            HStack(spacing: Theme.Space.md) {
+                Image(systemName: symbol)
+                    .font(.system(size: 15))
+                    .foregroundStyle(selected ? accentColor : mutedColor)
+                    .frame(width: 22)
+                Text(label)
+                    .font(Theme.font(Theme.TypeSize.bodyLarge, selected ? .semibold : .medium))
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, Theme.Space.sm)
+            .frame(minHeight: 44)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.field)
+                    .fill(selected ? accentColor.opacity(0.18) : .clear)
+            )
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .drawerRow(vertical: 1)
     }
 
-    // MARK: – Entries
+    // MARK: – Account entries
 
-    private var menuEntries: some View {
-        VStack(spacing: 0) {
+    private var footerSection: some View {
+        Section {
             entry(L10n.t("groups.title", appLang), "person.2") { onOpen(.groups) }
             entry(L10n.t("menu.accounts", appLang), "tray.2") { onOpen(.accounts) }
             entry(L10n.t("menu.profile", appLang), "person.circle") { onOpen(.profile) }
@@ -142,8 +135,13 @@ struct CalendarDrawer: View {
                 // Let the drawer finish closing before the root view swaps.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { appState.logout() }
             }
+        } header: {
+            Rectangle()
+                .fill(lineColor)
+                .frame(height: 0.5)
+                .padding(.vertical, Theme.Space.sm)
+                .drawerRow(vertical: 0)
         }
-        .padding(.vertical, Theme.Space.sm)
     }
 
     private func entry(_ label: String, _ symbol: String,
@@ -152,17 +150,19 @@ struct CalendarDrawer: View {
             HStack(spacing: Theme.Space.md) {
                 Image(systemName: symbol)
                     .font(.system(size: 15))
+                    .foregroundStyle(danger ? Color.red : mutedColor)
                     .frame(width: 22)
                 Text(label)
-                    .font(Theme.font(Theme.TypeSize.body, .medium))
+                    .font(Theme.font(Theme.TypeSize.bodyLarge, .medium))
                     .lineLimit(1)
                 Spacer(minLength: 0)
             }
             .foregroundStyle(danger ? Color.red : textColor)
-            .padding(.horizontal, Theme.Space.lg)
-            .padding(.vertical, 9)
+            .padding(.horizontal, Theme.Space.sm)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .drawerRow(vertical: 1)
     }
 }
