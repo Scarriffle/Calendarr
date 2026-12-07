@@ -24,12 +24,11 @@ Arbeitsweise und Build-Befehle stehen in `CLAUDE.md`, das gilt weiter.
 
 1. **Geburtstage auf dem Gerät testen** (macht der Nutzer): im Web entfernen → iPhone-App
    öffnen → Geburtstag im Kontakt und im Kalender weg. Fehler hier zuerst beheben.
-2. **Android Geburtstage**: `data/ContactsReader.kt` + Abgleich so erweitern wie
-   `BirthdaysImporter.swift` (Zustände beachten, `hidden` nicht neu anlegen, `memorial`
-   nicht löschen). Löschen/Datum im Kontakt: solange targetSdk es erlaubt direkt per
-   `WRITE_CONTACTS`, sonst Kontakt mit `ACTION_EDIT` öffnen (Google sperrt direktes
-   Schreiben für Apps, die auf die nächste Android-Version zielen).
-   Detailansicht wie iOS. Android Studio fehlt auf dem Mac mini – nur Code, der Nutzer baut.
+2. ~~**Android Geburtstage**~~ — erledigt (`ContactsWriter.kt`, Zustände im Abgleich,
+   `BirthdayDetailScreen.kt`). **Noch nicht gebaut**: Android Studio fehlt auf dem Mac
+   mini, der Nutzer muss `./gradlew assembleDebug` und `./gradlew test` laufen lassen.
+   Ohne `ACTION_EDIT`-Fallback: das Event-Payload trägt die Geräte-ID, aber nicht die
+   Kontakt-ID. Reicht bis targetSdk 36, siehe `shortcut:`-Kommentar in `ContactsWriter.kt`.
 3. **App-Redesign** nach `docs/REDESIGN-APPS.md`: Oberfläche neu (iOS `Views/`,
    Android `ui/`), Logik bleibt. Zuerst Offline-Speicher der Termine (auch iPad/Mac),
    dann Grundlagen (Manrope, Theme aus `design-tokens.json`), dann Hauptscreen.
@@ -37,8 +36,10 @@ Arbeitsweise und Build-Befehle stehen in `CLAUDE.md`, das gilt weiter.
    (https://claude.ai/artifact/1LgyRqrP7Jvr9NryGXfUHw).
 4. Web-Reste: Seitenleiste nach Mockup, Monatskopf/Monatsgrenze wie im Prototyp,
    Editor als Zeilen (Beschriftung links, Wert rechts).
-5. Aufräumen: `UserInterfaceState.xcuserstate` aus Git nehmen und ignorieren;
-   `.git/stale-*-lock` löschen.
+5. ~~Aufräumen~~ — erledigt: `xcuserdata/` ignoriert und aus dem Index, `.git/stale-*`
+   gelöscht. Dabei aufgefallen: die `.gitignore` enthielt ein nicht verankertes `data/`,
+   das auch das Android-Quellpaket `.../calendarr/data/` ignoriert hat — neue Dateien
+   dort wurden stillschweigend nicht aufgenommen. Jetzt `/data/` und `backend/data/`.
 
 ## Bekannt
 

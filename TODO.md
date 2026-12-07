@@ -37,5 +37,5 @@ gleiche Bausteine auf allen Plattformen. **Schrift ist noch offen.**
 ## Sonstiges
 
 - [ ] CalDAV funktioniert noch nicht sauber.
-- [ ] `ios/…/xcuserdata/…/UserInterfaceState.xcuserstate` ist im Repo und ständig
-      geändert: `xcuserdata/` in `.gitignore` und aus dem Index nehmen.
+- [x] `ios/…/xcuserdata/…/UserInterfaceState.xcuserstate` aus dem Index genommen und
+      `xcuserdata/` ignoriert.
