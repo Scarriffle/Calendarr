@@ -1,7 +1,11 @@
 venv/
-data/
+# Only the server's data folder — an unanchored "data/" also swallowed the
+# Android source package of the same name.
+/data/
+backend/data/
 __pycache__/
 *.pyc
 .env
 *.db
 .DS_Store
+xcuserdata/
