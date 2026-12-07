@@ -1630,26 +1630,33 @@ function showEventPopup(ev, anchor) {
   popup.style.setProperty('--ev-color', color);
   document.getElementById('popup-title').textContent = ev.title;
 
-  // Time
+  // When: the date on its own line, the time below it in the muted colour.
+  const longDate = d => d.toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const s = new Date(ev.start);
+  const e = new Date(ev.end);
+  let dateText, timeText;
   if (ev.allDay) {
-    document.getElementById('popup-time').textContent = t('allday_cap');
+    const last = new Date(e); last.setDate(last.getDate() - 1);   // all-day end is exclusive
+    dateText = isSameDay(s, last) || last < s ? longDate(s) : `${longDate(s)} – ${longDate(last)}`;
+    timeText = t('allday_cap');
+  } else if (isSameDay(s, e)) {
+    dateText = longDate(s);
+    timeText = `${fmtTime(s)} – ${fmtTime(e)}`;
   } else {
-    const s = new Date(ev.start);
-    const e = new Date(ev.end);
-    const sameDay = s.getFullYear() === e.getFullYear() &&
-                    s.getMonth()    === e.getMonth()    &&
-                    s.getDate()     === e.getDate();
-    document.getElementById('popup-time').textContent = sameDay
-      ? `${fmtDatetime(s)} – ${fmtTime(e)}`
-      : `${fmtDatetime(s)} – ${fmtDatetime(e)}`;
+    dateText = `${fmtDatetime(s)} – ${fmtDatetime(e)}`;
+    timeText = '';
   }
+  document.getElementById('popup-date').textContent = dateText;
+  document.getElementById('popup-time').textContent = timeText;
 
   document.getElementById('popup-location').textContent = ev.location || '';
   document.getElementById('popup-row-location').style.display = ev.location ? '' : 'none';
-  document.getElementById('popup-description').innerHTML = renderDescriptionHtml(ev.description || '');
+  const desc = document.getElementById('popup-description');
+  desc.innerHTML = renderDescriptionHtml(ev.description || '');
+  desc.classList.add('clamped');
   document.getElementById('popup-row-description').style.display = ev.description ? '' : 'none';
   document.getElementById('popup-calendar').textContent = ev.calendar_name || '';
-  document.getElementById('popup-row-calendar').style.display = ev.calendar_name ? '' : 'none';
+  document.getElementById('popup-cal-chip').classList.toggle('no-name', !ev.calendar_name);
 
   // Creator — only shown when it isn't the current user.
   const me = JSON.parse(localStorage.getItem('user') || '{}');
@@ -1662,10 +1669,19 @@ function showEventPopup(ev, anchor) {
 
   renderPopupAttachments(ev);
 
+  // Long descriptions are cut to a few lines; "Show more" opens the rest.
+  const more = document.getElementById('popup-desc-more');
+  more.classList.toggle('hidden', !ev.description || desc.scrollHeight <= desc.clientHeight + 1);
+  more.textContent = t('show_more');
+  more.onclick = () => {
+    const open = desc.classList.toggle('clamped') === false;
+    more.textContent = t(open ? 'show_less' : 'show_more');
+  };
+
   // Position near anchor. The height was hard-coded at 200, which an attachment
   // list easily exceeds — measure instead, and fall back to the old guess.
   const rect = anchor.getBoundingClientRect();
-  const pw = 320, ph = popup.offsetHeight || 200;
+  const pw = popup.offsetWidth || 380, ph = popup.offsetHeight || 200;
   let left = rect.right + 8;
   let top  = rect.top;
   if (left + pw > window.innerWidth) left = rect.left - pw - 8;
