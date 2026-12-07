@@ -4,6 +4,7 @@ struct AgendaView: View {
     let store: CalendarStore
     let onEventTap: (CalEvent) -> Void
     @AppStorage("appLanguage") private var appLang = "system"
+    @AppStorage("todayColor")  private var todayHex = "#4285F4"
 
     private var cal: Calendar { store.userCalendar }
 
@@ -53,7 +54,7 @@ struct AgendaView: View {
                     } header: {
                         Text(dayFmt.string(from: day))
                             .font(.footnote.weight(.semibold))
-                            .foregroundStyle(cal.isDateInToday(day) ? Color.accentColor : .secondary)
+                            .foregroundStyle(cal.isDateInToday(day) ? Color(hex: todayHex) : .secondary)
                     }
                 }
             }
@@ -73,10 +74,10 @@ private struct AgendaEventRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            RoundedRectangle(cornerRadius: 2)
-                .fill(Color(hex: event.effectiveColor))
-                .frame(width: 4, height: 40)
+        HStack(alignment: .top, spacing: 12) {
+            // A dot, like the web's .agenda-ev-color — not a bar.
+            EventDot(color: Color(hex: event.effectiveColor), size: 10)
+                .padding(.top, 5)
 
             VStack(alignment: .leading, spacing: 3) {
                 EventLabel(event: event)

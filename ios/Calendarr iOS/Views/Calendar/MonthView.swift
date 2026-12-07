@@ -305,6 +305,7 @@ private struct WeekRow: View {
                         }
                         DayCell(date: day,
                                 isToday: cal.isDateInToday(day),
+                                outsideTitleMonth: !cal.isDate(day, equalTo: store.visibleMonth, toGranularity: .month),
                                 monthLabelColor: labelColor,
                                 dividerColor: dividerColor,
                                 textColor: textColor,
@@ -353,6 +354,9 @@ private struct WeekRow: View {
 private struct DayCell: View {
     let date: Date
     let isToday: Bool
+    /// Day numbers of a month other than the one in the title are dimmed
+    /// (docs/DESIGN.md, "Month border"); the events in the cell are not.
+    let outsideTitleMonth: Bool
     let monthLabelColor: Color
     let dividerColor: Color
     let textColor: Color
@@ -370,6 +374,7 @@ private struct DayCell: View {
 
     @AppStorage("textContrast") private var textContrast = 3
     @AppStorage("lineContrast") private var lineContrast = 3
+    @AppStorage("todayColor")   private var todayHex = "#4285F4"
 
     private var cal: Calendar { Calendar.current }
     private var dayNum: Int { cal.component(.day, from: date) }
@@ -388,9 +393,10 @@ private struct DayCell: View {
                 HStack(spacing: 4) {
                     Text("\(dayNum)")
                         .font(.system(size: 13, weight: isToday ? .bold : .regular))
-                        .foregroundStyle(isToday ? Color.white : textColor)
+                        .foregroundStyle(isToday ? Color(hex: Theme.onColor(todayHex))
+                                                 : textColor.opacity(outsideTitleMonth ? 0.45 : 1))
                         .frame(width: 22, height: 22)
-                        .background(isToday ? Color.accentColor : Color.clear)
+                        .background(isToday ? Color(hex: todayHex) : Color.clear)
                         .clipShape(Circle())
                     if isFirstOfMonth {
                         Text(monthAbbrev)
@@ -511,6 +517,10 @@ private struct DayPreviewAllDayBar: View {
     let event: CalEvent
     let date: Date
 
+    @AppStorage("backgroundColor") private var bgHex = Theme.dark.bg
+    @AppStorage("textColor") private var textHex = Theme.dark.text
+    @Environment(\.colorScheme) private var scheme
+
     private var cal: Calendar { .current }
 
     var body: some View {
@@ -519,15 +529,20 @@ private struct DayPreviewAllDayBar: View {
         let dayEnd   = cal.date(byAdding: .day, value: 1, to: dayStart)!
         let cLeft    = event.startDate < dayStart
         let cRight   = event.endDate   > dayEnd   // endDate is exclusive for allDay
-        EventLabel(event: event)
-            .font(.system(size: 11, weight: .medium))
-            .foregroundStyle(.white)
-            .lineLimit(1)
+        // The chevron shape rules out the shared .eventTile modifier, which
+        // clips to a rounded rectangle; the colours are the same.
+        HStack(spacing: 4) {
+            EventDot(color: color, size: 6)
+            EventLabel(event: event)
+                .font(.system(size: 11, weight: .medium))
+                .lineLimit(1)
+        }
+            .foregroundStyle(Color(hex: textHex))
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 3)
             .padding(.leading,  cLeft  ? 14 : 8)
             .padding(.trailing, cRight ? 14 : 8)
-            .background(color)
+            .background(Theme.eventFill(color, over: Color(hex: bgHex), scheme: scheme))
             .clipShape(ChevronBarShape(continuesLeft: cLeft, continuesRight: cRight))
     }
 }
@@ -539,7 +554,7 @@ private struct ChevronBarShape: Shape {
 
     func path(in rect: CGRect) -> Path {
         guard continuesLeft || continuesRight else {
-            return RoundedRectangle(cornerRadius: 4).path(in: rect)
+            return RoundedRectangle(cornerRadius: Theme.Radius.event).path(in: rect)
         }
         var p = Path()
         let t = min(tip, rect.width / 2)
@@ -604,16 +619,15 @@ private struct EventBar: View {
 
     var body: some View {
         HStack(spacing: 3) {
+            EventDot(color: Color(hex: event.effectiveColor), size: 5)
             EventLabel(event: event)
                 .font(.system(size: 10, weight: .medium))
                 .lineLimit(1)
-                .foregroundStyle(.white)
-                .padding(.leading, 4)
             Spacer(minLength: 0)
         }
+        .padding(.horizontal, 3)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(hex: event.effectiveColor))
-        .clipShape(RoundedRectangle(cornerRadius: 3))
+        .eventTile(Color(hex: event.effectiveColor))
         .opacity(dimPast && isPast ? 0.5 : 1.0)
     }
 }

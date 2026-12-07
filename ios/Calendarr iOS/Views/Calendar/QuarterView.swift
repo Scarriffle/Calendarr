@@ -103,16 +103,18 @@ private struct MiniDayCell: View {
         }
     }
 
+    @AppStorage("todayColor") private var todayHex = "#4285F4"
+
     private var cell: some View {
         VStack(spacing: 1) {
             Text("\(Calendar.current.component(.day, from: date))")
                 .font(.system(size: 12, weight: isToday ? .bold : .regular))
                 .foregroundStyle(
-                    isToday ? Color.white :
+                    isToday ? Color(hex: Theme.onColor(todayHex)) :
                     isCurrentMonth ? Color.primary : Color.secondary.opacity(0.3)
                 )
                 .frame(width: 22, height: 22)
-                .background(isToday ? Color.accentColor : Color.clear)
+                .background(isToday ? Color(hex: todayHex) : Color.clear)
                 .clipShape(Circle())
 
             // Up to 3 event dots

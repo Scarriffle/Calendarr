@@ -70,24 +70,25 @@ struct EventBlock: View {
     private var isPast: Bool { event.endDate < .now }
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 4)
-            .fill(Color(hex: event.effectiveColor).opacity(0.85))
-            .overlay(alignment: .topLeading) {
-                VStack(alignment: .leading, spacing: 1) {
-                    EventLabel(event: event)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .lineLimit(2)
-                    if !event.location.isEmpty {
-                        Text(event.location)
-                            .font(.system(size: 10))
-                            .foregroundStyle(.white.opacity(0.85))
-                            .lineLimit(1)
-                    }
-                }
-                .padding(4)
+        VStack(alignment: .leading, spacing: 1) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                EventDot(color: Color(hex: event.effectiveColor))
+                EventLabel(event: event)
+                    .font(.system(size: 12, weight: .semibold))
+                    .lineLimit(2)
             }
-            .padding(.horizontal, 1)
-            .opacity(dimPast && isPast ? 0.5 : 1.0)
+            if !event.location.isEmpty {
+                Text(event.location)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(4)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .eventTile(Color(hex: event.effectiveColor))
+        .padding(.horizontal, 1)
+        .opacity(dimPast && isPast ? 0.5 : 1.0)
     }
 }

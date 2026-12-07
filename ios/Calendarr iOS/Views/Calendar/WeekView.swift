@@ -114,15 +114,16 @@ struct WeekView: View {
             ZStack(alignment: .topLeading) {
                 ForEach(bars, id: \.ev.id) { bar in
                     Button { onEventTap(bar.ev) } label: {
-                        EventLabel(event: bar.ev)
-                            .font(.system(size: 9, weight: .medium))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        HStack(spacing: 3) {
+                            EventDot(color: Color(hex: bar.ev.effectiveColor), size: 5)
+                            EventLabel(event: bar.ev)
+                                .font(.system(size: 9, weight: .medium))
+                                .lineLimit(1)
+                            Spacer(minLength: 0)
+                        }
                             .padding(.horizontal, 3)
                             .frame(height: allDayLaneHeight - 2)
-                            .background(Color(hex: bar.ev.effectiveColor))
-                            .clipShape(RoundedRectangle(cornerRadius: 2))
+                            .eventTile(Color(hex: bar.ev.effectiveColor))
                     }
                     .buttonStyle(.plain)
                     .frame(width: colW * CGFloat(bar.end - bar.start + 1) - 3)

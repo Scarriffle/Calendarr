@@ -81,12 +81,13 @@ struct DayView: View {
             HStack(spacing: 6) {
                 ForEach(allDayEvents) { ev in
                     Button(action: { onEventTap(ev) }) {
-                        EventLabel(event: ev)
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(.white)
+                        HStack(spacing: 5) {
+                            EventDot(color: Color(hex: ev.effectiveColor))
+                            EventLabel(event: ev)
+                                .font(.caption.weight(.medium))
+                        }
                             .padding(.horizontal, 8).padding(.vertical, 4)
-                            .background(Color(hex: ev.effectiveColor))
-                            .clipShape(Capsule())
+                            .eventTile(Color(hex: ev.effectiveColor), radius: Theme.Radius.full)
                     }
                     .buttonStyle(.plain)
                 }

@@ -80,6 +80,29 @@ enum Theme {
         scheme == .light ? light : dark
     }
 
+    /// Readable text on a filled swatch of `hex` — the same WCAG contrast pick
+    /// the web makes in `utils.js` (`onColour`), so a custom today or accent
+    /// colour gets dark text on both platforms instead of unreadable white.
+    static func onColor(_ hex: String) -> String {
+        contrastRatio("#111111", hex) > contrastRatio("#FFFFFF", hex) ? "#111111" : "#FFFFFF"
+    }
+
+    private static func contrastRatio(_ a: String, _ b: String) -> Double {
+        let (l1, l2) = (luminance(a), luminance(b))
+        let (hi, lo) = (max(l1, l2), min(l1, l2))
+        return (hi + 0.05) / (lo + 0.05)
+    }
+
+    private static func luminance(_ hex: String) -> Double {
+        let t = hex.hasPrefix("#") ? String(hex.dropFirst()) : hex
+        guard t.count == 6, let v = UInt32(t, radix: 16) else { return 0 }
+        let parts = [Double((v >> 16) & 0xFF), Double((v >> 8) & 0xFF), Double(v & 0xFF)].map { c -> Double in
+            let s = c / 255
+            return s <= 0.03928 ? s / 12.92 : pow((s + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
+    }
+
     // MARK: – Shape and spacing
 
     enum Radius {
