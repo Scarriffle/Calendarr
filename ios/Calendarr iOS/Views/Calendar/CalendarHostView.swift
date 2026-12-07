@@ -13,7 +13,7 @@ private enum CalEditorContext: Identifiable {
 
 struct CalendarHostView: View {
     let api: CalendarrAPI
-    @Binding var showMenu: Bool
+    @Binding var menuDestination: MenuDestination?
 
     @AppStorage("cacheMonths") private var cacheMonths = 3
     @AppStorage("appLanguage") private var appLang = "system"
@@ -63,7 +63,7 @@ struct CalendarHostView: View {
             CalendarDrawer(
                 api: api, store: store, groups: groups,
                 onSwitchGroup: { g in closeDrawer(); switchGroup(g) },
-                onOpenMenu: { closeDrawer(); showMenu = true },
+                onOpen: { dest in closeDrawer(); menuDestination = dest },
                 onSync: { closeDrawer(); Task { await syncFromServer(force: true) } },
                 onClose: { closeDrawer() }
             )

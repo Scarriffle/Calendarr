@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @Environment(\.dismiss) private var dismiss
     let api: CalendarrAPI
     @AppStorage("hideMenuButton")    private var hideMenuButton = false
     @AppStorage("cacheMonths")       private var cacheMonths = 3
@@ -53,21 +54,27 @@ struct SettingsView: View {
     ]
 
     var body: some View {
-        NavigationStack {
-            Form {
-                globalSyncSection
-                profilSection
-                privatsphaereSection
-                geteilterKalenderSection
-                termineSection
-                ansichtSection
-                farbenSection
-                cacheSection
-                geraetSection
+        VStack(spacing: 0) {
+            header
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.Space.lg) {
+                    globalSyncSection
+                    profilSection
+                    privatsphaereSection
+                    geteilterKalenderSection
+                    termineSection
+                    ansichtSection
+                    farbenSection
+                    cacheSection
+                    geraetSection
+                }
+                .padding(Theme.Space.lg)
             }
-            .navigationTitle(L10n.t("settings.title", appLang))
-            .navigationBarTitleDisplayMode(.large)
+            .scrollIndicators(.hidden)
         }
+        .background(themeColor(bgHex, Theme.dark.bg).ignoresSafeArea())
+        .foregroundStyle(themeColor(textHex, Theme.dark.text))
+        .tint(themeColor(primaryHex, Theme.dark.accent))
         // Reflect the latest server values (and flag map) when opening the screen.
         .task { await SettingsSync.pull(api: api); syncFlags = SettingsSync.flags() }
         .task { await loadProfile() }
@@ -91,6 +98,24 @@ struct SettingsView: View {
         .onChange(of: appLang)    { _, _ in WidgetStore.republishAppearanceOnly() }
     }
 
+    // Own chrome instead of a navigation bar; this screen is presented as a
+    // sheet from the side menu, so it carries its own way out.
+    private var header: some View {
+        HStack {
+            Text(L10n.t("settings.title", appLang))
+                .font(Theme.font(Theme.TypeSize.headline, .bold))
+            Spacer(minLength: 0)
+            Button(L10n.t("common.close", appLang)) { dismiss() }
+                .font(Theme.font(Theme.TypeSize.bodyLarge))
+                .foregroundStyle(themeColor(primaryHex, Theme.dark.accent))
+        }
+        .padding(.horizontal, Theme.Space.lg)
+        .padding(.vertical, Theme.Space.md)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(themeColor(lineHex, Theme.dark.line)).frame(height: 0.5)
+        }
+    }
+
     // MARK: – Reusable row builders
 
     /// Leading per-row sync toggle: linked (accent) = synced across devices.
@@ -103,7 +128,7 @@ struct SettingsView: View {
         } label: {
             Image(systemName: on ? "link.circle.fill" : "link.circle")
                 .imageScale(.large)
-                .foregroundStyle(on ? Color.accentColor : Color.secondary)
+                .foregroundStyle(on ? themeColor(primaryHex, Theme.dark.accent) : Color.secondary)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(L10n.t("settings.sync_this", appLang))
@@ -148,7 +173,7 @@ struct SettingsView: View {
     // MARK: – Global sync
 
     var globalSyncSection: some View {
-        Section {
+        ThemeSection {
             Toggle(isOn: allSyncedBinding) {
                 Label {
                     VStack(alignment: .leading, spacing: 2) {
@@ -160,7 +185,7 @@ struct SettingsView: View {
                     Image(systemName: "arrow.triangle.2.circlepath").foregroundStyle(.teal)
                 }
             }
-            .tint(Color.accentColor)
+            .tint(themeColor(primaryHex, Theme.dark.accent))
         }
     }
 
@@ -174,7 +199,7 @@ struct SettingsView: View {
     // MARK: – Profil (account identity — not synced)
 
     var profilSection: some View {
-        Section(L10n.t("settings.nav.profile", appLang)) {
+        ThemeSection(title: L10n.t("settings.nav.profile", appLang)) {
             HStack {
                 Text(L10n.t("profile.display_name", appLang))
                 Spacer()
@@ -211,7 +236,7 @@ struct SettingsView: View {
     // MARK: – Privatsphäre (account — not synced)
 
     var privatsphaereSection: some View {
-        Section {
+        ThemeSection(title: L10n.t("settings.privacy", appLang), note: L10n.t("settings.private_visibility.desc", appLang)) {
             Picker(L10n.t("settings.private_visibility", appLang), selection: $privateVisibility) {
                 Text(L10n.t("settings.private.busy", appLang)).tag("busy")
                 Text(L10n.t("settings.private.hidden", appLang)).tag("hidden")
@@ -219,17 +244,14 @@ struct SettingsView: View {
             .onChange(of: privateVisibility) { _, v in
                 Task { try? await api.updatePrivateVisibility(v) }
             }
-        } header: {
-            Text(L10n.t("settings.privacy", appLang))
-        } footer: {
-            Text(L10n.t("settings.private_visibility.desc", appLang)).font(.caption)
         }
     }
 
     // MARK: – Geteilter Kalender (account — not synced)
 
+
     var geteilterKalenderSection: some View {
-        Section {
+        ThemeSection(title: L10n.t("settings.calendars", appLang), note: L10n.t("settings.group_visible.desc", appLang)) {
             Picker(L10n.t("settings.group_visible", appLang), selection: $groupVisibleId) {
                 Text(L10n.t("group.visible.none", appLang)).tag(0)
                 ForEach(ownLocalCals) { cal in
@@ -239,17 +261,14 @@ struct SettingsView: View {
             .onChange(of: groupVisibleId) { _, id in
                 Task { try? await api.updateGroupVisibleCalendar(id == 0 ? nil : id) }
             }
-        } header: {
-            Text(L10n.t("settings.calendars", appLang))
-        } footer: {
-            Text(L10n.t("settings.group_visible.desc", appLang)).font(.caption)
         }
     }
 
     // MARK: – Termine (synced)
 
+
     var termineSection: some View {
-        Section(L10n.t("settings.calview", appLang)) {
+        ThemeSection(title: L10n.t("settings.calview", appLang)) {
             HStack(spacing: 12) {
                 syncIcon("default_event_duration_minutes")
                 Text(L10n.t("settings.default_duration", appLang))
@@ -331,7 +350,7 @@ struct SettingsView: View {
     // MARK: – Ansicht (synced)
 
     var ansichtSection: some View {
-        Section(L10n.t("settings.appearance", appLang)) {
+        ThemeSection(title: L10n.t("settings.appearance", appLang)) {
             HStack(spacing: 12) {
                 syncIcon("default_view")
                 Text(L10n.t("settings.defaultview", appLang))
@@ -357,7 +376,7 @@ struct SettingsView: View {
             }
             HStack(spacing: 12) {
                 syncIcon("dim_past_events")
-                Toggle(L10n.t("settings.dimpast", appLang), isOn: $dimPastEvents).tint(Color.accentColor)
+                Toggle(L10n.t("settings.dimpast", appLang), isOn: $dimPastEvents).tint(themeColor(primaryHex, Theme.dark.accent))
             }
             HStack(spacing: 12) {
                 syncIcon("month_view_paged")
@@ -387,7 +406,7 @@ struct SettingsView: View {
     // MARK: – Farben (synced)
 
     var farbenSection: some View {
-        Section(L10n.t("settings.colors", appLang)) {
+        ThemeSection(title: L10n.t("settings.colors", appLang)) {
             HStack(spacing: 12) {
                 syncIcon("theme_mode")
                 Text(L10n.t("settings.theme_mode", appLang))
@@ -421,7 +440,7 @@ struct SettingsView: View {
     // MARK: – Cache (synced)
 
     var cacheSection: some View {
-        Section {
+        ThemeSection(title: L10n.t("settings.cache.header", appLang), note: L10n.t("settings.cache.footer", appLang)) {
             HStack(spacing: 12) {
                 syncIcon("cache_months")
                 Text(L10n.t("settings.cache.range", appLang))
@@ -434,17 +453,14 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.menu).labelsHidden()
             }
-        } header: {
-            Text(L10n.t("settings.cache.header", appLang))
-        } footer: {
-            Text(L10n.t("settings.cache.footer", appLang)).font(.caption)
         }
     }
 
     // MARK: – Gerät (device-local: language, contrast, liquid glass)
 
+
     var geraetSection: some View {
-        Section {
+        ThemeSection(title: L10n.t("settings.device", appLang), note: L10n.t("settings.device.footer", appLang)) {
             Picker(L10n.t("settings.language", appLang), selection: $appLang) {
                 Text(L10n.t("lang.system",  appLang)).tag("system")
                 Text(L10n.t("lang.german",  appLang)).tag("de")
@@ -476,11 +492,7 @@ struct SettingsView: View {
                     .accessibilityLabel(L10n.t("settings.surface.auto", appLang))
             }
             Toggle(L10n.t("settings.hide_menu_button", appLang), isOn: $hideMenuButton)
-                .tint(Color.accentColor)
-        } header: {
-            Text(L10n.t("settings.device", appLang))
-        } footer: {
-            Text(L10n.t("settings.device.footer", appLang)).font(.caption)
+                .tint(themeColor(primaryHex, Theme.dark.accent))
         }
     }
 
@@ -517,3 +529,5 @@ struct SettingsView: View {
         }
     }
 }
+
+

@@ -175,3 +175,29 @@ struct CalendarBadge: View {
         .buttonStyle(.plain)
     }
 }
+
+/// A settings group: caption above, the rows in a card, an optional note under
+/// it. Replaces `Section(header:footer:)` outside a Form.
+struct ThemeSection<Content: View>: View {
+    var title: String? = nil
+    var note: String? = nil
+    var spacing: CGFloat = Theme.Space.md
+    @ViewBuilder var content: Content
+
+    @AppStorage("textColor")    private var textHex = ""
+    @AppStorage("textContrast") private var textContrast = 3
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.sm) {
+            if let title { ThemeFieldLabel(text: title) }
+            ThemeCard(spacing: spacing) { content }
+            if let note {
+                Text(note)
+                    .font(Theme.font(Theme.TypeSize.caption))
+                    .foregroundStyle(themeColor(textHex, Theme.dark.text)
+                        .opacity(secondaryTextOpacity(textContrast)))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}

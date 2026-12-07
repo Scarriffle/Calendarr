@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ProfileView: View {
     let api: CalendarrAPI
+    @Environment(\.dismiss) private var dismiss
     @Environment(AppState.self) private var appState
     @State private var profile: UserProfile?
     @State private var isLoading = true
@@ -40,6 +41,11 @@ struct ProfileView: View {
             }
             .navigationTitle(L10n.t("profile.title", appLang))
             .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.t("common.close", appLang)) { dismiss() }
+                }
+            }
             .overlay(alignment: .bottom) {
                 if showToast {
                     Text(toast)

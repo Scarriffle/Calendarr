@@ -49,6 +49,7 @@ struct GroupIconView: View {
 
 struct GroupsView: View {
     let api: CalendarrAPI
+    @Environment(\.dismiss) private var dismiss
     @AppStorage("appLanguage") private var appLang = "system"
     @State private var groups: [CalGroup] = []
     @State private var isLoading = true
@@ -89,6 +90,9 @@ struct GroupsView: View {
         }
         .navigationTitle(L10n.t("groups.title", appLang))
         .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button(L10n.t("common.close", appLang)) { dismiss() }
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button { showCreate = true } label: { Image(systemName: "plus") }
             }

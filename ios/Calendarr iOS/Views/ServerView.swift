@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ServerView: View {
     @Environment(AppState.self) var appState
+    @Environment(\.dismiss) private var dismiss
     @State private var showLogoutConfirm = false
     @State private var showChangeServer = false
     @State private var showImpressum = false
@@ -93,6 +94,11 @@ struct ServerView: View {
             }
             .navigationTitle(L10n.t("server.title", appLang))
             .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.t("common.close", appLang)) { dismiss() }
+                }
+            }
             .confirmationDialog(L10n.t("server.logout_title", appLang), isPresented: $showLogoutConfirm, titleVisibility: .visible) {
                 Button(L10n.t("menu.logout", appLang), role: .destructive) {
                     appState.logout()

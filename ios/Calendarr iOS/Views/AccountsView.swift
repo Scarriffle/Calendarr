@@ -4,6 +4,7 @@ import EventKit
 
 struct AccountsView: View {
     let api: CalendarrAPI
+    @Environment(\.dismiss) private var dismiss
     @State private var caldavAccounts: [CalDAVAccount] = []
     @State private var localCalendars: [LocalCalendar] = []
     @State private var icalSubs: [ICalSubscription] = []
@@ -34,6 +35,32 @@ struct AccountsView: View {
     @AppStorage(DeviceCalendarService.enabledKey) private var deviceCalendarsEnabled = false
     @State private var deviceCalendarAccessGranted = false
 
+    // Extracted: the body is large enough that inlining this tips the type
+    // checker over its time limit.
+    @ToolbarContentBuilder
+    private var accountsToolbar: some ToolbarContent {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.t("common.close", appLang)) { dismiss() }
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        Button(L10n.t("accounts.add.caldav", appLang)) { showAddCalDAV = true }
+                        Button(L10n.t("accounts.add.local",  appLang)) { showAddLocal  = true }
+                        // Only one birthday calendar per account.
+                        if birthdayCalendar == nil {
+                            Button(L10n.t("accounts.add.birthday", appLang)) {
+                                Task { await createBirthdayCalendar() }
+                            }
+                        }
+                        Button(L10n.t("accounts.add.ical",   appLang)) { showAddICal   = true }
+                        Button(L10n.t("accounts.add.ha",     appLang)) { showAddHA     = true }
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                }
+            
+    }
+
     var body: some View {
         NavigationStack {
             Group {
@@ -59,24 +86,7 @@ struct AccountsView: View {
             }
             .navigationTitle(L10n.t("accounts.title", appLang))
             .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Menu {
-                        Button(L10n.t("accounts.add.caldav", appLang)) { showAddCalDAV = true }
-                        Button(L10n.t("accounts.add.local",  appLang)) { showAddLocal  = true }
-                        // Only one birthday calendar per account.
-                        if birthdayCalendar == nil {
-                            Button(L10n.t("accounts.add.birthday", appLang)) {
-                                Task { await createBirthdayCalendar() }
-                            }
-                        }
-                        Button(L10n.t("accounts.add.ical",   appLang)) { showAddICal   = true }
-                        Button(L10n.t("accounts.add.ha",     appLang)) { showAddHA     = true }
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                }
-            }
+            .toolbar { accountsToolbar }
             .sheet(isPresented: $showAddCalDAV) {
                 AddCalDAVSheet(api: api) { await load() }
             }
