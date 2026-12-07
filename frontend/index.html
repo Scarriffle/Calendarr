@@ -1013,21 +1013,20 @@
             <button class="btn btn-ghost btn-sm" id="mb-delete" data-i18n="invites_mailbox_remove">Postfach entfernen</button>
           </div>
 
-          <!-- Instanz-Standardtheme -->
+          <!-- Instanz-Standardtheme: one light and one dark theme -->
           <h4 class="panel-title" style="margin-top:28px" data-i18n="admin_default_theme">Standard-Theme</h4>
-          <p class="panel-desc" data-i18n="admin_default_theme_desc">Gilt für alle Nutzer, die keine eigene Farbe gesetzt haben. „Zurück" bei einer Farbe springt auf diesen Standard.</p>
+          <p class="panel-desc" data-i18n="admin_default_theme_desc">Gilt für alle Nutzer ohne eigene Farbe.</p>
+          <div class="admin-theme-slots" role="tablist">
+            <button type="button" role="tab" class="admin-theme-slot" data-aslot="dark" data-i18n="theme_mode_dark">Dunkel</button>
+            <button type="button" role="tab" class="admin-theme-slot" data-aslot="light" data-i18n="theme_mode_light">Hell</button>
+          </div>
+          <p class="admin-theme-status" id="admin-theme-status"></p>
           <div id="admin-theme-grid" class="admin-theme-grid"></div>
           <div class="admin-theme-actions">
-            <button class="btn btn-primary btn-sm" id="admin-theme-save" data-i18n="admin_theme_save">Standard speichern</button>
+            <button class="btn btn-primary btn-sm" id="admin-theme-save" data-i18n="admin_theme_save">Speichern</button>
             <button class="btn btn-secondary btn-sm" id="admin-theme-import" data-i18n="admin_theme_import">Theme importieren</button>
             <button class="btn btn-ghost btn-sm" id="admin-theme-discard" data-i18n="admin_theme_discard">Verwerfen</button>
-          </div>
-          <p class="panel-desc" data-i18n="admin_theme_promote_desc">Deine aktuellen Farben als Hell- oder Dunkel-Theme der Instanz festlegen. Gilt für alle, die den entsprechenden Modus benutzen.</p>
-          <div class="admin-theme-actions">
-            <button class="btn btn-secondary btn-sm" id="admin-theme-as-light" data-i18n="admin_theme_as_light">Als Hell festlegen</button>
-            <button class="btn btn-secondary btn-sm" id="admin-theme-as-dark" data-i18n="admin_theme_as_dark">Als Dunkel festlegen</button>
-            <button class="btn btn-ghost btn-sm" id="admin-theme-reset-light" data-i18n="admin_theme_reset_light">Hell auf Standard</button>
-            <button class="btn btn-ghost btn-sm" id="admin-theme-reset-dark" data-i18n="admin_theme_reset_dark">Dunkel auf Standard</button>
+            <button class="btn btn-ghost btn-sm admin-theme-reset" id="admin-theme-reset" data-i18n="admin_theme_reset">Auf Standard zurücksetzen</button>
             <input type="file" id="admin-theme-file" accept=".theme.json,.json,.theme,application/json" hidden />
           </div>
 

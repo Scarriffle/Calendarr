@@ -7,7 +7,7 @@ import { renderQuarter } from './views/quarter.js';
 import { openColorPicker } from './color-picker.js';
 import { openDatePicker, formatDtDisplay } from './date-picker.js';
 import { t, setLang, getLocale } from './i18n.js';
-import { DEFAULT_COLORS, SETTING_GROUPS, SYNCABLE_KEYS, loadLocal, saveLocal, mergeEffective,
+import { DEFAULT_COLORS, DEFAULT_COLORS_LIGHT, SETTING_GROUPS, SYNCABLE_KEYS, loadLocal, saveLocal, mergeEffective,
          baseColor, setInstanceDefaults, setThemeMode, colorsEditable, resolvedScheme }
   from './settings-sync.js';
 import { loadInstance, reloadInstance, instanceConfig } from './instance.js';
@@ -5046,6 +5046,11 @@ async function loadUsers() {
 
 // ── Admin: instance default theme + branding ──────────────
 let adminThemeDraft = {};      // {colorKey: hex} being edited (instance default)
+let adminThemeSlot = 'dark';   // which of the two instance themes is being edited
+const adminSavedTheme = slot => (slot === 'light'
+  ? instanceConfig.default_theme_light
+  : (instanceConfig.default_theme_dark || instanceConfig.default_theme)) || {};
+const adminBuiltIn = slot => (slot === 'light' ? DEFAULT_COLORS_LIGHT : DEFAULT_COLORS);
 let adminPreviewActive = false; // whether the app view currently shows the draft
 
 // The colour rows offered in the default-theme editor (same keys as the user table).
@@ -5070,7 +5075,7 @@ function renderAdminThemeGrid() {
   const grid = document.getElementById('admin-theme-grid');
   if (!grid) return;
   grid.innerHTML = adminColorDefs().map(def => {
-    const val = adminThemeDraft[def.key] || DEFAULT_COLORS[def.key];
+    const val = adminThemeDraft[def.key] || adminBuiltIn(adminThemeSlot)[def.key];
     return `<div class="admin-theme-row" data-arow="${def.key}">
       <span class="admin-theme-name">${escHtml(t(def.labelKey))}</span>
       <div class="ev-color-row">
@@ -5093,14 +5098,14 @@ function renderAdminThemeGrid() {
       previewAdminTheme();
     };
     prev.addEventListener('click', async () => {
-      const picked = await openColorPicker(prev, hex.value || DEFAULT_COLORS[def.key]);
+      const picked = await openColorPicker(prev, hex.value || adminBuiltIn(adminThemeSlot)[def.key]);
       if (picked) { hex.value = picked.toUpperCase(); apply(picked); }
     });
     hex.addEventListener('input', () => { const n = normalizeHex(hex.value, null); if (n) apply(n); });
-    hex.addEventListener('change', () => { const n = normalizeHex(hex.value, DEFAULT_COLORS[def.key]); hex.value = n; apply(n); });
+    hex.addEventListener('change', () => { const n = normalizeHex(hex.value, adminBuiltIn(adminThemeSlot)[def.key]); hex.value = n; apply(n); });
     reset.addEventListener('click', () => {
       // Reset a default-theme colour to the built-in default.
-      const d = DEFAULT_COLORS[def.key];
+      const d = adminBuiltIn(adminThemeSlot)[def.key];
       hex.value = d; apply(d);
     });
   });
@@ -5119,9 +5124,25 @@ function renderAdminBranding() {
 
 // Populate the admin panel (default-theme editor + branding). Admin-only.
 function loadAdminPanel() {
-  adminThemeDraft = { ...(instanceConfig.default_theme || {}) };
-  renderAdminThemeGrid();
+  loadAdminThemeSlot(adminThemeSlot);
   renderAdminBranding();
+}
+
+// Show one slot: its saved colours, or the built-in theme when none is saved.
+function loadAdminThemeSlot(slot) {
+  adminThemeSlot = slot;
+  adminThemeDraft = { ...adminSavedTheme(slot) };
+  const custom = Object.keys(adminSavedTheme(slot)).length > 0;
+  document.querySelectorAll('.admin-theme-slot').forEach(b => {
+    const on = b.dataset.aslot === slot;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', String(on));
+  });
+  const status = document.getElementById('admin-theme-status');
+  if (status) status.textContent = t(custom ? 'admin_theme_status_custom' : 'admin_theme_status_builtin');
+  const reset = document.getElementById('admin-theme-reset');
+  if (reset) reset.classList.toggle('hidden', !custom);
+  renderAdminThemeGrid();
 }
 
 // Import a .theme.json into the default-theme editor (colours only). Fills the
@@ -5175,57 +5196,39 @@ async function removeBranding(kind) {
 }
 
 function bindAdminPanel() {
-  // "This is now the instance's light/dark theme." Takes whatever the colour
-  // table currently shows, which is how an admin builds one: switch to manual,
-  // tune the colours, then promote it.
-  for (const [id, slot] of [['admin-theme-as-light', 'light'], ['admin-theme-as-dark', 'dark']]) {
-    const btn = document.getElementById(id);
-    if (!btn) continue;
-    btn.addEventListener('click', async () => {
-      const all = readAppearanceTable();
-      const colors = {};
-      for (const key of Object.keys(DEFAULT_COLORS)) if (all[key]) colors[key] = all[key];
-      try {
-        await api.put('/instance/theme', { default_theme: colors, slot });
-        await reloadInstance();
-        applyTheme(state.settings);
-        showToast(t('settings_saved'));
-      } catch (e) { showToast(e.message, true); }
-    });
-  }
-
-  // Back to the built-in themes: an empty theme clears the slot on the server,
-  // and every user without own colours falls back to DEFAULT_COLORS(_LIGHT).
-  for (const [id, slot] of [['admin-theme-reset-light', 'light'], ['admin-theme-reset-dark', 'dark']]) {
-    const btn = document.getElementById(id);
-    if (!btn) continue;
-    btn.addEventListener('click', async () => {
-      const ok = await confirmModal(t('admin_theme_reset_confirm'), { title: t(`admin_theme_reset_${slot}`), okLabel: t('reset') });
-      if (!ok) return;
-      try {
-        await api.put('/instance/theme', { default_theme: {}, slot });
-        await reloadInstance();
-        applyTheme(state.settings);
-        applyFavicon(state.settings.primary_color);
-        showToast(t('settings_saved'));
-      } catch (e) { showToast(e.message, true); }
-    });
-  }
+  document.querySelectorAll('.admin-theme-slot').forEach(b => b.addEventListener('click', () => {
+    restoreOwnTheme();             // leaving a slot drops its unsaved draft
+    loadAdminThemeSlot(b.dataset.aslot);
+  }));
 
   const save = document.getElementById('admin-theme-save');
   if (save) save.addEventListener('click', async () => {
     try {
-      await api.put('/instance/theme', { default_theme: adminThemeDraft });
-      setInstanceDefaults(adminThemeDraft);
-      instanceConfig.default_theme = { ...adminThemeDraft };
-      restoreOwnTheme();             // back to the admin's own view
+      await api.put('/instance/theme', { default_theme: adminThemeDraft, slot: adminThemeSlot });
+      await reloadInstance();
+      restoreOwnTheme();
+      loadAdminThemeSlot(adminThemeSlot);
       showToast(t('admin_theme_saved'));
     } catch (e) { showToast(e.message, true); }
   });
+
+  // Back to the built-in theme: an empty theme clears the slot on the server.
+  const reset = document.getElementById('admin-theme-reset');
+  if (reset) reset.addEventListener('click', async () => {
+    const ok = await confirmModal(t('admin_theme_reset_confirm'), { title: t('admin_theme_reset'), okLabel: t('reset') });
+    if (!ok) return;
+    try {
+      await api.put('/instance/theme', { default_theme: {}, slot: adminThemeSlot });
+      await reloadInstance();
+      restoreOwnTheme();
+      loadAdminThemeSlot(adminThemeSlot);
+      showToast(t('settings_saved'));
+    } catch (e) { showToast(e.message, true); }
+  });
+
   const discard = document.getElementById('admin-theme-discard');
   if (discard) discard.addEventListener('click', () => {
-    adminThemeDraft = { ...(instanceConfig.default_theme || {}) };
-    renderAdminThemeGrid();
+    loadAdminThemeSlot(adminThemeSlot);
     restoreOwnTheme();
   });
   const themeImport = document.getElementById('admin-theme-import');
