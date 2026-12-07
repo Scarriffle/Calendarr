@@ -235,7 +235,10 @@ struct CalendarHostView: View {
             if !isWide { Spacer(minLength: 0) }
             todayButton
         }
-        .padding(.horizontal, Theme.Space.sm)
+        // Leading gutter as the title bar's, so the burger, the month name and
+        // the grid under them share one left edge.
+        .padding(.leading, Theme.Space.lg)
+        .padding(.trailing, Theme.Space.sm)
         .frame(height: 52)
     }
 
@@ -374,10 +377,13 @@ struct CalendarHostView: View {
                 withAnimation(.easeInOut(duration: 0.25)) { showDrawer = true }
             }
         } label: {
-            Image(systemName: wideWindow ? "sidebar.leading" : "line.3.horizontal")
+            Image(systemName: "line.3.horizontal")
                 .font(.system(size: 18, weight: .medium))
                 .foregroundStyle(store.activeGroup == nil && store.hiddenCalendarKeys.isEmpty ? .primary : Color.accentColor)
-                .frame(width: 36, height: 36)
+                // Leading-aligned inside its tap target, so the glyph sits on
+                // the same left edge as the month title underneath it.
+                .frame(width: 36, height: 36, alignment: .leading)
+                .contentShape(Rectangle())
         }
         .accessibilityLabel(L10n.t(wideWindow ? "nav.sidebar" : "nav.menu", appLang))
     }
@@ -671,12 +677,15 @@ private struct CalendarSheets: ViewModifier {
                     await reloadForce()
                 }
             }
+            // A full-height sheet for five rows read as mostly nothing on an
+            // iPad; .form is the artboard's dialog, and a phone is unchanged.
             .sheet(item: $selectedEvent) { ev in
                 EventDetailSheet(event: ev, api: api, store: store) { updated, needsForce in
                     selectedEvent = nil
                     if let u = updated { editorContext = .edit(u) }
                     if needsForce { await reloadForce() } else { await reload() }
                 }
+                .presentationSizing(.form)
             }
             .sheet(isPresented: $showFilter) {
                 CalendarFilterSheet(api: api, store: store)

@@ -72,7 +72,7 @@ struct EventBlock: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                EventDot(color: Color(hex: event.effectiveColor))
+                if !event.isBirthday { EventDot(color: Color(hex: event.effectiveColor)) }
                 EventLabel(event: event)
                     .font(.system(size: 12, weight: .semibold))
                     .lineLimit(2)

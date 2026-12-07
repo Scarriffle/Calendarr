@@ -9,8 +9,18 @@ private let monthsBack = 120
 private let monthsAhead = 600
 private let weekdayHeaderHeight: CGFloat = 28
 private let dayNumberRowHeight: CGFloat = 22
-private let laneHeight: CGFloat = 16
-private let laneSpacing: CGFloat = 2
+/// A 16pt bar is a fine target under a thumb on a phone, where the cell is
+/// barely taller than the bars themselves. On an iPad the same bar sits in a
+/// cell three times as tall and is genuinely hard to hit, so it grows with the
+/// device. Decided once at launch: this is about the hand holding the device,
+/// not about the window's current width.
+private let isRegularIdiom: Bool = {
+    let idiom = UIDevice.current.userInterfaceIdiom
+    return idiom == .pad || idiom == .mac
+}()
+private let laneHeight: CGFloat = isRegularIdiom ? 22 : 16
+private let laneSpacing: CGFloat = isRegularIdiom ? 3 : 2
+private let eventBarFontSize: CGFloat = isRegularIdiom ? 12 : 10
 private let maxLanesPerWeek = 5
 
 private enum DividerEdge { case none, topHighlight, bottomHighlight }
@@ -338,6 +348,7 @@ private struct WeekRow: View {
                     Button { onEventTap(p.event) } label: {
                         EventBar(event: p.event)
                             .frame(width: cellW * CGFloat(p.span) - 2, height: laneHeight)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .offset(x: CGFloat(p.startCol) * cellW + 1,
@@ -542,7 +553,7 @@ private struct DayPreviewAllDayBar: View {
         // The chevron shape rules out the shared .eventTile modifier, which
         // clips to a rounded rectangle; the colours are the same.
         HStack(spacing: 4) {
-            EventDot(color: color, size: 6)
+            if !event.isBirthday { EventDot(color: color, size: 6) }
             EventLabel(event: event)
                 .font(.system(size: 11, weight: .medium))
                 .lineLimit(1)
@@ -629,9 +640,13 @@ private struct EventBar: View {
 
     var body: some View {
         HStack(spacing: 3) {
-            EventDot(color: Color(hex: event.effectiveColor), size: 5)
+            // A birthday carries the cake icon, which is colour enough; the dot
+            // next to it only ate the name on a phone-width cell.
+            if !event.isBirthday {
+                EventDot(color: Color(hex: event.effectiveColor), size: 5)
+            }
             EventLabel(event: event)
-                .font(.system(size: 10, weight: .medium))
+                .font(.system(size: eventBarFontSize, weight: .medium))
                 .lineLimit(1)
             Spacer(minLength: 0)
         }

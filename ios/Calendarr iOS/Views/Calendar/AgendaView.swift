@@ -76,8 +76,10 @@ private struct AgendaEventRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             // A dot, like the web's .agenda-ev-color — not a bar.
-            EventDot(color: Color(hex: event.effectiveColor), size: 10)
-                .padding(.top, 5)
+            if !event.isBirthday {
+                EventDot(color: Color(hex: event.effectiveColor), size: 10)
+                    .padding(.top, 5)
+            }
 
             VStack(alignment: .leading, spacing: 3) {
                 EventLabel(event: event)

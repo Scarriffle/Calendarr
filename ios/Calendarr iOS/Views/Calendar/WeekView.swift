@@ -115,7 +115,7 @@ struct WeekView: View {
                 ForEach(bars, id: \.ev.id) { bar in
                     Button { onEventTap(bar.ev) } label: {
                         HStack(spacing: 3) {
-                            EventDot(color: Color(hex: bar.ev.effectiveColor), size: 5)
+                            if !bar.ev.isBirthday { EventDot(color: Color(hex: bar.ev.effectiveColor), size: 5) }
                             EventLabel(event: bar.ev)
                                 .font(.system(size: 9, weight: .medium))
                                 .lineLimit(1)

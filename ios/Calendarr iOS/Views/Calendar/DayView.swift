@@ -82,7 +82,7 @@ struct DayView: View {
                 ForEach(allDayEvents) { ev in
                     Button(action: { onEventTap(ev) }) {
                         HStack(spacing: 5) {
-                            EventDot(color: Color(hex: ev.effectiveColor))
+                            if !ev.isBirthday { EventDot(color: Color(hex: ev.effectiveColor)) }
                             EventLabel(event: ev)
                                 .font(.caption.weight(.medium))
                         }
