@@ -1,0 +1,84 @@
+{
+  "_doc": "Source of truth for the redesign (12/2026). Web CSS, iOS Theme.swift and Android Theme.kt are derived from this file. See docs/DESIGN.md.",
+  "font": {
+    "family": "Manrope",
+    "license": "OFL",
+    "weights": [
+      400,
+      500,
+      600,
+      700,
+      800
+    ],
+    "bundle": "Ship the font files with every client; no system font."
+  },
+  "color": {
+    "light": {
+      "bg": "#F6F5F1",
+      "surface": "#FFFFFF",
+      "raised": "#FFFFFF",
+      "line": "#E4E2DC",
+      "lineSubtle": "#F0EEE9",
+      "text": "#1C1D1F",
+      "textMuted": "#5E6066",
+      "textFaint": "#8A8C91",
+      "accent": "#1F8A4C",
+      "accentText": "#15683A",
+      "onAccent": "#FFFFFF",
+      "segment": "#ECEAE4",
+      "now": "#D93A3A",
+      "eventTint": 0.16
+    },
+    "dark": {
+      "bg": "#121315",
+      "surface": "#1A1B1E",
+      "raised": "#232428",
+      "line": "#2B2C30",
+      "lineSubtle": "#202124",
+      "text": "#ECEBE7",
+      "textMuted": "#A2A3A8",
+      "textFaint": "#7C7D82",
+      "accent": "#5FD08F",
+      "accentText": "#7FE0A8",
+      "onAccent": "#0B1A11",
+      "segment": "#232428",
+      "now": "#FF6B6B",
+      "eventTint": 0.22
+    }
+  },
+  "defaultMode": {
+    "web": "dark",
+    "ios": "system",
+    "android": "system"
+  },
+  "radius": {
+    "event": 6,
+    "eventLarge": 8,
+    "field": 10,
+    "card": 16,
+    "sheet": 20,
+    "full": 999
+  },
+  "space": {
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "xxl": 32
+  },
+  "type": {
+    "caption": 11,
+    "label": 12,
+    "body": 13,
+    "bodyLarge": 14,
+    "title": 18,
+    "headline": 22,
+    "display": 28
+  },
+  "event": {
+    "fill": "mix(eventColour, bg, color.<mode>.eventTint)",
+    "dot": "eventColour, 7-8 px",
+    "text": "color.<mode>.text"
+  }
+}

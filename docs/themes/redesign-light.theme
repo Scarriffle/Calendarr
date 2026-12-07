@@ -2,23 +2,23 @@
   "_format": "calendarr-theme",
   "_version": 1,
   "_docs": "https://git.scarriffle.com/Scarriffle/Calendarr/src/branch/beta/THEME.md",
-  "exported_at": "2026-12-06T20:30:00.000Z",
+  "exported_at": "2026-12-07T08:00:00.000Z",
   "settings": {
-    "primary_color": "#2B50D6",
+    "primary_color": "#1F8A4C",
     "accent_color": "#D93A3A",
-    "today_color": "#2B50D6",
+    "today_color": "#1F8A4C",
     "text_color": "#1C1D1F",
     "bg_color": "#F6F5F1",
     "surface_color": "#FFFFFF",
     "line_color": "#E4E2DC",
-    "month_divider_color": "#2B50D6",
-    "month_label_color": "#2B50D6",
+    "month_divider_color": "#1F8A4C",
+    "month_label_color": "#15683A",
     "hover_highlight_color": "#ECEAE4",
     "icon_inactive_color": "#5E6066",
     "icon_active_color": "#1C1D1F",
-    "day_hover_color": "#EFEDE8",
-    "day_selected_color": "#2B50D6",
+    "day_hover_color": "#F0EEE9",
+    "day_selected_color": "#1F8A4C",
     "day_bg_color": "#FFFFFF",
-    "today_bg_color": "#2B50D6"
+    "today_bg_color": "#1F8A4C"
   }
 }

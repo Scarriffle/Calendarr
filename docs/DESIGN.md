@@ -213,7 +213,6 @@ an English user:
 | | Why |
 |---|---|
 | Navigation | Bottom sheets and a drawer on Android, navigation stack and sheets on iOS |
-| System font | Roboto / SF — using one font on both would look wrong on one of them |
 | Controls | Switches, pickers, date entry stay platform-native |
 | Gestures | Swipe-back on iOS, system back on Android |
 | Widget families | Each platform has its own sizes; only the three above must correspond |
@@ -232,3 +231,21 @@ are the questions that catch real drift:
 5. Two events at the same time, week view. Are **both** visible?
 6. Turn the server off and save something. Does the message appear in the feedback slot?
 7. Every list: force it empty. Is there an empty state, or just nothing?
+
+---
+
+## Redesign 12/2026: one look on every client
+
+Decided with the mockups in the "Calendarr Redesign" canvas. Values live in
+[design-tokens.json](design-tokens.json); the clients derive their theme from it.
+
+| | Rule |
+|---|---|
+| Font | **Manrope** on every client, bundled with the app (OFL). This replaces "system font per platform": the apps should look the same, not native. |
+| Accent | Green (`accent` in the tokens). Light and dark each have their own shade; text on an accent tint uses `accentText`. |
+| Default mode | Web: dark. iOS / Android: follow the system. Users can still pick light, dark or fully manual colours. |
+| Theme switch | A sun/moon button next to "Today" switches light/dark without opening settings. |
+| Event tile | A tint of the event colour over the background plus a dot in the full colour, theme text colour. Never white text on a solid colour. |
+| View switcher | Day / Week / Month / Agenda as a segmented control at the top, on phones too. No bottom tab bar. |
+| Month mode | Continuous scroll or paged swipe is a **setting**, not a control in the view. Prev/next month buttons exist in both. No page dots. |
+| Liquid Glass | **None in our own UI.** Header, switcher, buttons, lists and sheets are custom views, not the system navigation/tab bars. While building with Xcode 26, set `UIDesignRequiresCompatibility = YES`. It is ignored once the app is built with the iOS 27 SDK; from then on only system-drawn parts (keyboard, alerts, share sheet, date picker) keep the glass. |

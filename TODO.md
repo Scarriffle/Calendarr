@@ -14,8 +14,12 @@ gleiche Bausteine auf allen Plattformen. **Schrift ist noch offen.**
       (`docs/themes/redesign-light.theme`) und im Browser ansehen.
 - [ ] Web: restliche Flächen nach Mockup (Seitenleiste, Wochenraster als Karte,
       Ansichts-Umschalter als Segment).
-- [ ] Schrift festlegen (Mockup: Space Grotesk für Datum/Titel, Inter für Text –
-      noch nicht entschieden).
+- [x] Schrift: Manrope überall, in die Apps eingebettet. Akzent: Grün.
+      Standard: Web dunkel, Apps folgen dem System. Werte in `docs/design-tokens.json`.
+- [ ] Aus `docs/design-tokens.json` das Web-CSS, `Theme.swift` und `Theme.kt` ableiten
+      und Manrope in Web, iOS und Android einbinden.
+- [ ] Grüne Themes (`docs/themes/redesign-*.theme`) als Standard verdrahten.
+- [ ] Sonne/Mond-Umschalter neben „Heute“ (Web prüfen, ob es ihn schon gibt).
 - [ ] iOS: gleiche Farben, Kachel-Stil, Ecken; Liquid Glass bei Standardelementen
       gezielt abschalten. Widgets und Watch mitziehen.
 - [ ] Android: neu nach Mockup (bestehender Kotlin-Code ist kein Muss).
