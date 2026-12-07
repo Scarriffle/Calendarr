@@ -8,25 +8,47 @@
 import { LANGUAGES } from './i18n.js';
 
 // Canonical default colours — the single source for the web. Reset writes these.
+// Redesign 12/2026 (docs/design-tokens.json): green accent, dark by default.
 export const DEFAULT_COLORS = {
-  primary_color:       '#58B900',
-  accent_color:        '#45A148',
-  today_color:         '#6FB669',
-  text_color:          '#FFFFFF',
-  bg_color:            '#000000',
-  line_color:          '#3B3B3D',
-  surface_color:       '#2B2B2B',
-  month_divider_color: '#95D25E',
-  month_label_color:   '#95D25E',
+  primary_color:       '#5FD08F',
+  accent_color:        '#FF6B6B',
+  today_color:         '#5FD08F',
+  text_color:          '#ECEBE7',
+  bg_color:            '#121315',
+  line_color:          '#2B2C30',
+  surface_color:       '#1A1B1E',
+  month_divider_color: '#5FD08F',
+  month_label_color:   '#7FE0A8',
   // Fine-grained element colours (see THEME.md). day_selected/today_bg are
   // applied as a subtle tint of the chosen colour; the rest are applied solid.
-  hover_highlight_color: '#2A2A38',
-  icon_inactive_color:   '#90AA91',
-  icon_active_color:     '#E8E8F0',
-  day_hover_color:       '#2B382A',
-  day_selected_color:    '#88EF9A',
-  day_bg_color:          '#000000',
-  today_bg_color:        '#477650',
+  hover_highlight_color: '#232428',
+  icon_inactive_color:   '#A2A3A8',
+  icon_active_color:     '#ECEBE7',
+  day_hover_color:       '#202124',
+  day_selected_color:    '#5FD08F',
+  day_bg_color:          '#1A1B1E',
+  today_bg_color:        '#5FD08F',
+};
+
+// The same keys for the light scheme. Used when the light scheme is active and
+// the admin has not set an instance light theme.
+export const DEFAULT_COLORS_LIGHT = {
+  primary_color:       '#1F8A4C',
+  accent_color:        '#D93A3A',
+  today_color:         '#1F8A4C',
+  text_color:          '#1C1D1F',
+  bg_color:            '#F6F5F1',
+  line_color:          '#E4E2DC',
+  surface_color:       '#FFFFFF',
+  month_divider_color: '#1F8A4C',
+  month_label_color:   '#15683A',
+  hover_highlight_color: '#ECEAE4',
+  icon_inactive_color:   '#5E6066',
+  icon_active_color:     '#1C1D1F',
+  day_hover_color:       '#F0EEE9',
+  day_selected_color:    '#1F8A4C',
+  day_bg_color:          '#FFFFFF',
+  today_bg_color:        '#1F8A4C',
 };
 
 // The syncable settings the web client exposes, grouped into table sections.
@@ -159,7 +181,10 @@ function applyModeDefaults() {
 /** True when the per-colour settings apply at all. */
 export function colorsEditable() { return THEME_MODE === 'manual'; }
 // The effective default for a colour key: admin instance default → built-in.
-export function baseColor(key) { return INSTANCE_DEFAULTS[key] || DEFAULT_COLORS[key]; }
+export function baseColor(key) {
+  const builtIn = resolvedScheme() === 'light' ? DEFAULT_COLORS_LIGHT : DEFAULT_COLORS;
+  return INSTANCE_DEFAULTS[key] || builtIn[key];
+}
 
 const LOCAL_KEY = 'settingsLocal';
 

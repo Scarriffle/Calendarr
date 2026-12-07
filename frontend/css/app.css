@@ -3,25 +3,26 @@
    ═══════════════════════════════════════════════════════ */
 
 /* ── Fonts ──────────────────────────────────────────────────
-   Roboto, self-hosted (see ../fonts/README.md). Was declared in the
+   Manrope for all text (redesign 12/2026, docs/DESIGN.md), Roboto Mono for
+   hex values; both self-hosted (see ../fonts/README.md). The old note on Roboto: Was declared in the
    font stack for years but never loaded — no @font-face, no font link —
    so the whole app rendered in whatever system-ui happened to be.
    Sans is the variable file: one per subset covers 100-900.
    ───────────────────────────────────────────────────────── */
 @font-face {
-  font-family: 'Roboto';
+  font-family: 'Manrope';
   font-style: normal;
-  font-weight: 100 900;
+  font-weight: 200 800;
   font-display: swap;
-  src: url('../fonts/roboto-latin-ext.woff2') format('woff2');
+  src: url('../fonts/manrope-latin-ext.woff2') format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: 'Roboto';
+  font-family: 'Manrope';
   font-style: normal;
-  font-weight: 100 900;
+  font-weight: 200 800;
   font-display: swap;
-  src: url('../fonts/roboto-latin.woff2') format('woff2');
+  src: url('../fonts/manrope-latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
@@ -43,7 +44,7 @@
 
 /* ── Variables ─────────────────────────────────────────── */
 :root {
-  --font-sans: 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'Roboto Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
   --primary: #4285f4;
@@ -167,6 +168,7 @@ a { color: var(--primary); text-decoration: none; }
    are calibrated for a dark ground need a counterpart — the rest are set from
    the theme itself and already follow the background. */
 :root[data-scheme="light"] {
+  --ev-tint: 16%;
   --scrollbar: #c8c8d0;
   --shadow-1: 0 1px 3px rgba(0,0,0,.08);
   --shadow-2: 0 2px 12px rgba(0,0,0,.12);
@@ -218,7 +220,7 @@ a { color: var(--primary); text-decoration: none; }
 
 .btn-primary {
   background: var(--primary);
-  color: #fff;
+  color: var(--on-primary);
   box-shadow: 0 2px 8px rgba(66,133,244,.28);
   box-shadow: 0 2px 8px color-mix(in srgb, var(--primary) 30%, transparent);
 }
@@ -251,7 +253,7 @@ a { color: var(--primary); text-decoration: none; }
 
 .btn-danger {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   box-shadow: 0 2px 8px rgba(234,67,53,.28);
   box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 30%, transparent);
 }
@@ -271,7 +273,7 @@ a { color: var(--primary); text-decoration: none; }
   padding: 12px 22px;
   border-radius: 999px;
   background: var(--primary);
-  color: #fff;
+  color: var(--on-primary);
   font-weight: 600;
   margin: 16px 12px 8px;
   box-shadow: 0 4px 14px rgba(66,133,244,.32);
@@ -677,7 +679,7 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 .gcp-hex:focus { border-color: var(--primary); }
 .gcp-select {
   display: block; width: 100%; margin-top: 12px;
-  padding: 8px 0; background: var(--primary); color: #fff;
+  padding: 8px 0; background: var(--primary); color: var(--on-primary);
   border: none; border-radius: var(--radius-sm);
   font-weight: 600; font-size: 13px; cursor: pointer;
   transition: opacity var(--transition);
@@ -717,7 +719,7 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
   width: 34px; height: 34px; border-radius: 50%;
   background: var(--primary);
   display: flex; align-items: center; justify-content: center;
-  font-weight: 600; font-size: 14px; color: #fff;
+  font-weight: 600; font-size: 14px; color: var(--on-primary);
   cursor: pointer; user-select: none; flex-shrink: 0;
   overflow: hidden; position: relative;
 }
@@ -823,7 +825,7 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 .mini-day.other-month { color: var(--text-3); }
 .mini-day.today {
   background: var(--today-color);
-  color: #fff; font-weight: 700;
+  color: var(--on-today); font-weight: 700;
 }
 .mini-day.selected:not(.today) { background: color-mix(in srgb, var(--day-selected-base) 15%, transparent); color: var(--primary); font-weight: 600; }
 /* One dot per calendar with an event that day, in that calendar's colour. */
@@ -931,7 +933,7 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 .month-col.today { background: color-mix(in srgb, var(--today-bg-base) 10%, transparent); }
 .month-col.month-selected { background: color-mix(in srgb, var(--day-selected-base) 15%, transparent); }
 .month-col.month-selected .cell-day { border: 2px solid var(--primary); color: var(--primary); font-weight: 700; }
-.month-col.month-selected .cell-day.today { background: var(--today-color); color: #fff; border: none; }
+.month-col.month-selected .cell-day.today { background: var(--today-color); color: var(--on-today); border: none; }
 .month-col.other-month .cell-day { color: var(--text-3); }
 .cell-day {
   font-size: 12px; font-weight: 500; color: var(--text-2);
@@ -940,7 +942,7 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
   vertical-align: top;
   border-radius: 50%; flex-shrink: 0;
 }
-.cell-day.today { background: var(--today-color); color: #fff; font-weight: 700; }
+.cell-day.today { background: var(--today-color); color: var(--on-today); font-weight: 700; }
 
 /* Month boundary marker: thicker line + month abbreviation on the 1st */
 .month-col {
@@ -1124,7 +1126,7 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 }
 .week-day-header.today .day-num {
   background: var(--today-color);
-  color: #fff; font-weight: 700;
+  color: var(--on-today); font-weight: 700;
 }
 .week-day-header.today .day-name { color: var(--today-color); }
 
@@ -1192,7 +1194,7 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
    dark themes alike, because the text is the theme's own. The views pass the
    colour in as --ev. */
 .timed-event, .allday-span, .month-span-event, .mop-bar {
-  background: color-mix(in srgb, var(--ev, var(--primary)) 18%, var(--bg-app));
+  background: color-mix(in srgb, var(--ev, var(--primary)) var(--ev-tint, 22%), var(--bg-app));
   color: var(--text-1);
 }
 .timed-event .ev-title::before, .allday-span::before, .month-span-event::before, .mop-bar::before {
@@ -1280,7 +1282,7 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 .qtr-cell:hover { background: var(--day-hover-color); }
 .qtr-cell.today .qtr-day-num {
   background: var(--today-color, var(--primary));
-  color: #fff;
+  color: var(--on-today);
   border-radius: 50%;
 }
 .qtr-day-num {
@@ -1293,7 +1295,7 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
   margin: 0 auto 2px;
 }
 .qtr-cell.other-month .qtr-day-num { color: var(--text-3); opacity: .45; }
-.qtr-cell.today .qtr-day-num { color: #fff; }
+.qtr-cell.today .qtr-day-num { color: var(--on-today); }
 .qtr-dots {
   display: flex;
   flex-wrap: wrap;
@@ -1393,7 +1395,7 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
   transition: background var(--transition), color var(--transition);
 }
 .rec-day-btn:hover { background: var(--hover-highlight); }
-.rec-day-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.rec-day-btn.active { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 
 /* ── Day Context Menu ──────────────────────────────────── */
 .cal-context-menu {
@@ -1617,11 +1619,11 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 }
 .contrast-btn:last-child { border-right: none; }
 .contrast-btn:hover { background: var(--hover-highlight); color: var(--text-1); }
-.contrast-btn.active { background: var(--primary); color: #fff; }
+.contrast-btn.active { background: var(--primary); color: var(--on-primary); }
 .contrast-btn span { font-size: 18px; font-weight: 700; line-height: 1; }
-.contrast-btn.active span { color: #fff !important; }
+.contrast-btn.active span { color: var(--on-primary) !important; }
 .contrast-lbl { font-size: 11px; white-space: nowrap; }
-.contrast-btn.active .contrast-lbl { color: #fff; }
+.contrast-btn.active .contrast-lbl { color: var(--on-primary); }
 .line-preview {
   display: block; width: 36px; height: 0;
   border-top: 2px solid; border-radius: 1px;
@@ -1630,7 +1632,7 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 .hour-preview {
   font-size: 14px; line-height: 1; color: var(--text-2);
 }
-.contrast-btn.active .hour-preview { color: #fff; }
+.contrast-btn.active .hour-preview { color: var(--on-primary); }
 
 /* ── Settings sync table (Sync-Icon | Name | Wert) ─────────── */
 .sync-global-row {
@@ -1782,7 +1784,7 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
   width: 80px; height: 80px; border-radius: 50%;
   background: var(--primary); display: flex;
   align-items: center; justify-content: center;
-  font-size: 32px; font-weight: 700; color: #fff;
+  font-size: 32px; font-weight: 700; color: var(--on-primary);
   flex-shrink: 0; overflow: hidden; position: relative;
 }
 .profile-avatar img {
@@ -2073,7 +2075,7 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 .dtp-day.today { color: var(--primary); font-weight: 700; }
 .dtp-day.selected {
   background: var(--primary) !important;
-  color: #fff !important; font-weight: 700;
+  color: var(--on-primary) !important; font-weight: 700;
 }
 /* Time picker */
 .dtp-time-row {
@@ -2111,7 +2113,7 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 .dtp-ti:hover { color: var(--text-1); }
 .dtp-ti.selected {
   background: var(--primary);
-  color: #fff;
+  color: var(--on-primary);
 }
 /* Actions */
 .dtp-actions {
@@ -2348,7 +2350,7 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
     width: 56px; height: 56px;
     border-radius: 50%;
     background: var(--primary);
-    color: #fff;
+    color: var(--on-primary);
     align-items: center;
     justify-content: center;
     box-shadow: 0 4px 14px rgba(0,0,0,.5);
@@ -2621,7 +2623,7 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
   width: 18px; height: 18px;
   border: 2px solid var(--text-3);
   display: inline-flex; align-items: center; justify-content: center;
-  font-size: 12px; line-height: 1; color: #fff;
+  font-size: 12px; line-height: 1; color: var(--on-primary);
 }
 .pick-check { border-radius: 4px; }
 .pick-radio { border-radius: 50%; }
@@ -2670,3 +2672,9 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 .group-icon-opt.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; color: var(--accent); }
 /* SVG group icons render as block so they centre cleanly (vs emoji baseline). */
 .group-emoji svg, .cal-shared-flag svg, .group-icon-opt svg { display: block; }
+
+/* Light/dark switch in the top bar: shows the scheme it switches TO. */
+#btn-theme .theme-icon-moon { display: none; }
+:root[data-scheme="light"] #btn-theme .theme-icon-sun { display: none; }
+:root[data-scheme="light"] #btn-theme .theme-icon-moon { display: block; }
+#btn-theme svg { width: 20px; height: 20px; }

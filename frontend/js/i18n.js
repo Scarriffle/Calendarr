@@ -92,6 +92,7 @@ const translations = {
 
     // Topbar
     btn_today: 'Heute',
+    theme_toggle: 'Hell/Dunkel umschalten',
     view_month: 'Monat', view_week: 'Woche', view_day: 'Tag', view_quarter: 'Quartal', view_agenda: 'Termine',
     btn_profile: 'Profil', btn_logout: 'Abmelden',
 
@@ -560,6 +561,7 @@ const translations = {
 
     // Topbar
     btn_today: 'Hüt',
+    theme_toggle: 'Hell/Dunkel umschalte',
     view_month: 'Moent', view_week: 'Wuche', view_day: 'Tag', view_quarter: 'Quartal', view_agenda: 'Terminä',
     btn_profile: 'Profil', btn_logout: 'Abmeldä',
 
@@ -1040,6 +1042,7 @@ const translations = {
 
     // Topbar
     btn_today: 'Today',
+    theme_toggle: 'Switch light/dark',
     view_month: 'Month', view_week: 'Week', view_day: 'Day', view_quarter: 'Quarter', view_agenda: 'Events',
     btn_profile: 'Profile', btn_logout: 'Log out',
 
@@ -1508,6 +1511,7 @@ const translations = {
 
     // Topbar
     btn_today: 'Aujourd’hui',
+    theme_toggle: 'Basculer clair/sombre',
     view_month: 'Mois', view_week: 'Semaine', view_day: 'Jour', view_quarter: 'Trimestre', view_agenda: 'Événements',
     btn_profile: 'Profil', btn_logout: 'Se déconnecter',
 
@@ -1963,6 +1967,7 @@ const translations = {
 
     // Topbar
     btn_today: 'Oggi',
+    theme_toggle: 'Passa chiaro/scuro',
     view_month: 'Mese', view_week: 'Settimana', view_day: 'Giorno', view_quarter: 'Trimestre', view_agenda: 'Eventi',
     btn_profile: 'Profilo', btn_logout: 'Esci',
 
@@ -2418,6 +2423,7 @@ const translations = {
 
     // Topbar
     btn_today: 'Vandaag',
+    theme_toggle: 'Licht/donker wisselen',
     view_month: 'Maand', view_week: 'Week', view_day: 'Dag', view_quarter: 'Kwartaal', view_agenda: 'Afspraken',
     btn_profile: 'Profiel', btn_logout: 'Uitloggen',
 
@@ -2873,6 +2879,7 @@ const translations = {
 
     // Topbar
     btn_today: 'I dag',
+    theme_toggle: 'Skift lys/mørk',
     view_month: 'Måned', view_week: 'Uge', view_day: 'Dag', view_quarter: 'Kvartal', view_agenda: 'Begivenheder',
     btn_profile: 'Profil', btn_logout: 'Log ud',
 
@@ -3328,6 +3335,7 @@ const translations = {
 
     // Topbar
     btn_today: 'I dag',
+    theme_toggle: 'Bytt lys/mørk',
     view_month: 'Måned', view_week: 'Uke', view_day: 'Dag', view_quarter: 'Kvartal', view_agenda: 'Hendelser',
     btn_profile: 'Profil', btn_logout: 'Logg ut',
 
@@ -3783,6 +3791,7 @@ const translations = {
 
     // Topbar
     btn_today: 'I dag',
+    theme_toggle: 'Växla ljust/mörkt',
     view_month: 'Månad', view_week: 'Vecka', view_day: 'Dag', view_quarter: 'Kvartal', view_agenda: 'Händelser',
     btn_profile: 'Profil', btn_logout: 'Logga ut',
 
@@ -4238,6 +4247,7 @@ const translations = {
 
     // Topbar
     btn_today: 'Tänään',
+    theme_toggle: 'Vaihda vaalea/tumma',
     view_month: 'Kuukausi', view_week: 'Viikko', view_day: 'Päivä', view_quarter: 'Neljännes', view_agenda: 'Tapahtumat',
     btn_profile: 'Profiili', btn_logout: 'Kirjaudu ulos',
 
@@ -4710,6 +4720,9 @@ export function applyLang() {
   });
   document.querySelectorAll('[data-i18n-title]').forEach(el => {
     const v = tOrNull(el.dataset.i18nTitle);
-    if (v != null) el.title = v;
+    if (v != null) {
+      el.title = v;
+      if (el.hasAttribute('aria-label')) el.setAttribute('aria-label', v);
+    }
   });
 }

@@ -123,6 +123,12 @@ export function applyTheme(settings) {
   root.style.setProperty('--primary-dim', hexToRgba(primary, 0.15));
   root.style.setProperty('--accent',      settings.accent_color  || baseColor('accent_color'));
   root.style.setProperty('--today-color', settings.today_color   || baseColor('today_color'));
+  // Text on a coloured fill: dark on a light colour (the green accent in dark
+  // mode), white otherwise. Picks whichever contrasts more.
+  const onColour = hex => contrastRatio('#111111', hex) > contrastRatio('#FFFFFF', hex) ? '#111111' : '#FFFFFF';
+  root.style.setProperty('--on-primary', onColour(primary));
+  root.style.setProperty('--on-accent',  onColour(settings.accent_color || baseColor('accent_color')));
+  root.style.setProperty('--on-today',   onColour(settings.today_color  || baseColor('today_color')));
 
   // Effektive Farben bestimmen (Override > Admin-Default > eingebauter Default).
   let textColor = settings.text_color || baseColor('text_color');

@@ -1303,6 +1303,23 @@ function bindTopbar() {
   };
   document.getElementById('btn-prev').onclick = () => navigate(-1);
   document.getElementById('btn-next').onclick = () => navigate(1);
+  // One click between light and dark. Leaves 'system' and 'manual' behind on
+  // purpose: whoever presses it wants that scheme now.
+  document.getElementById('btn-theme').onclick = async () => {
+    const next = resolvedScheme() === 'dark' ? 'light' : 'dark';
+    state.settings.theme_mode = next;
+    setThemeMode(next);
+    applyTheme(state.settings);
+    applyFavicon(state.settings.primary_color);
+    const local = loadLocal(); local.theme_mode = next; saveLocal(local);
+    if (!state.syncFlags.theme_mode) return;
+    try {
+      await api.put('/settings/', { theme_mode: next });
+      state.serverSettings = { ...state.serverSettings, theme_mode: next };
+    } catch (e) {
+      showToast(e.message || t('unknown_error'), true);
+    }
+  };
 
   document.querySelectorAll('.view-btn').forEach(btn => {
     btn.addEventListener('click', () => {

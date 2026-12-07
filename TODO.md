@@ -16,10 +16,14 @@ gleiche Bausteine auf allen Plattformen. **Schrift ist noch offen.**
       Ansichts-Umschalter als Segment).
 - [x] Schrift: Manrope überall, in die Apps eingebettet. Akzent: Grün.
       Standard: Web dunkel, Apps folgen dem System. Werte in `docs/design-tokens.json`.
-- [ ] Aus `docs/design-tokens.json` das Web-CSS, `Theme.swift` und `Theme.kt` ableiten
-      und Manrope in Web, iOS und Android einbinden.
-- [ ] Grüne Themes (`docs/themes/redesign-*.theme`) als Standard verdrahten.
-- [ ] Sonne/Mond-Umschalter neben „Heute“ (Web prüfen, ob es ihn schon gibt).
+- [x] Web: Manrope, grüne Standardfarben (dunkel + hell), Kacheltönung je Modus,
+      lesbare Schrift auf grünen Flächen.
+- [ ] `Theme.swift` und `Theme.kt` aus `docs/design-tokens.json` ableiten, Manrope in
+      iOS und Android einbinden.
+- [x] Grüne Standardfarben fest im Web-Code (`DEFAULT_COLORS`, `DEFAULT_COLORS_LIGHT`).
+- [ ] Instanz-Theme im Admin-Bereich zurücksetzen oder `redesign-*.theme` laden, sonst überdeckt das alte Instanz-Theme die neuen Standardfarben.
+- [x] Web: Sonne/Mond-Umschalter neben den Pfeilen.
+- [ ] Sonne/Mond-Umschalter in iOS und Android.
 - [ ] iOS: gleiche Farben, Kachel-Stil, Ecken; Liquid Glass bei Standardelementen
       gezielt abschalten. Widgets und Watch mitziehen.
 - [ ] Android: neu nach Mockup (bestehender Kotlin-Code ist kein Muss).
