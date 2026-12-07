@@ -45,6 +45,7 @@ struct SettingsView: View {
 
     // Per-setting sync flags (account-wide; refreshed from the server on pull).
     @State private var syncFlags: [String: Bool] = SettingsSync.flags()
+    @State private var manageDestination: MenuDestination? = nil
 
     // Canonical default colours (single source for the reset buttons).
     private static let defaultHex: [String: String] = [
@@ -58,6 +59,7 @@ struct SettingsView: View {
             header
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Space.lg) {
+                    manageSection
                     globalSyncSection
                     profilSection
                     privatsphaereSection
@@ -75,6 +77,15 @@ struct SettingsView: View {
         .background(themeColor(bgHex, Theme.dark.bg).ignoresSafeArea())
         .foregroundStyle(themeColor(textHex, Theme.dark.text))
         .tint(themeColor(primaryHex, Theme.dark.accent))
+        .sheet(item: $manageDestination) { dest in
+            switch dest {
+            case .groups:   GroupsView(api: api)
+            case .accounts: AccountsView(api: api)
+            case .profile:  ProfileView(api: api)
+            case .server:   ServerView()
+            case .settings: EmptyView()   // this screen
+            }
+        }
         // Reflect the latest server values (and flag map) when opening the screen.
         .task { await SettingsSync.pull(api: api); syncFlags = SettingsSync.flags() }
         .task { await loadProfile() }
@@ -96,6 +107,38 @@ struct SettingsView: View {
         .onChange(of: cacheMonths)   { _, _ in SettingsSync.push(api: api) }
         .onChange(of: defaultEventDurationMinutes) { _, _ in SettingsSync.push(api: api) }
         .onChange(of: appLang)    { _, _ in WidgetStore.republishAppearanceOnly() }
+    }
+
+    /// Groups, accounts, profile and server. The side menu used to list these
+    /// next to Settings, so every one of them was a top-level entry of its own;
+    /// they belong in here, and the menu is down to three buttons.
+    private var manageSection: some View {
+        ThemeSection(title: L10n.t("settings.nav.account", appLang)) {
+            manageRow(L10n.t("groups.title", appLang), "person.2", .groups)
+            manageRow(L10n.t("menu.accounts", appLang), "tray.2", .accounts)
+            manageRow(L10n.t("menu.profile", appLang), "person.circle", .profile)
+            manageRow(L10n.t("menu.server", appLang), "server.rack", .server)
+        }
+    }
+
+    private func manageRow(_ label: String, _ symbol: String, _ dest: MenuDestination) -> some View {
+        Button { manageDestination = dest } label: {
+            HStack(spacing: Theme.Space.md) {
+                Image(systemName: symbol)
+                    .font(.system(size: 15))
+                    .frame(width: 22)
+                    .foregroundStyle(themeColor(primaryHex, Theme.dark.accent))
+                Text(label)
+                    .font(Theme.font(Theme.TypeSize.bodyLarge, .medium))
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .frame(minHeight: 36)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     // Own chrome instead of a navigation bar; this screen is presented as a

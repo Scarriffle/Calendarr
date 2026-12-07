@@ -21,11 +21,13 @@ struct CalendarDrawer: View {
     let onOpen: (MenuDestination) -> Void
     let onSync: () -> Void
     let onClose: () -> Void
+    /// Loaded by the host, so switching between the overlay menu and the
+    /// sidebar does not throw the calendar list away and fetch it again.
+    let calendars: CalendarListModel
     /// Pinned beside the calendar instead of sliding over it (iPad, Mac, a wide
-    /// Split View). The prototype's sidebar adds the create button and the mini
-    /// month there; the phone's overlay menu has neither.
+    /// Split View). The sidebar adds the mini month; creating an event stays on
+    /// the floating button, which keeps the sidebar for calendars.
     var isSidebar: Bool = false
-    var onNewEvent: (() -> Void)? = nil
 
     @Environment(AppState.self) private var appState
     @AppStorage("appLanguage")     private var appLang = "system"
@@ -44,12 +46,11 @@ struct CalendarDrawer: View {
         List {
             brandRow
             if isSidebar {
-                newEventButton
                 MiniMonthView(store: store)
                     .padding(.vertical, Theme.Space.sm)
                     .drawerRow()
             }
-            CalendarFilterContent(api: api, store: store)
+            CalendarFilterContent(api: api, store: store, model: calendars)
             groupSection
             footerSection
         }
@@ -81,24 +82,6 @@ struct CalendarDrawer: View {
         }
         .padding(.top, Theme.Space.lg)
         .padding(.bottom, Theme.Space.sm)
-        .drawerRow()
-    }
-
-    private var newEventButton: some View {
-        Button { onNewEvent?() } label: {
-            HStack(spacing: Theme.Space.sm) {
-                Image(systemName: "plus")
-                    .font(.system(size: 15, weight: .semibold))
-                Text(L10n.t("event.new_title", appLang))
-                    .font(Theme.font(Theme.TypeSize.bodyLarge, .semibold))
-                    .lineLimit(1)
-            }
-            .foregroundStyle(Color(hex: Theme.onColor(primaryHex.isEmpty ? Theme.dark.accent : primaryHex)))
-            .frame(maxWidth: .infinity)
-            .frame(height: 44)
-            .background(accentColor, in: RoundedRectangle(cornerRadius: 12))
-        }
-        .buttonStyle(.plain)
         .drawerRow()
     }
 
@@ -152,11 +135,9 @@ struct CalendarDrawer: View {
 
     private var footerSection: some View {
         Section {
-            entry(L10n.t("groups.title", appLang), "person.2") { onOpen(.groups) }
-            entry(L10n.t("menu.accounts", appLang), "tray.2") { onOpen(.accounts) }
-            entry(L10n.t("menu.profile", appLang), "person.circle") { onOpen(.profile) }
+            // Three, and no more: groups, accounts, profile and server are rows
+            // inside Settings now, so the menu does not list a screen twice.
             entry(L10n.t("menu.section.settings", appLang), "gearshape") { onOpen(.settings) }
-            entry(L10n.t("menu.server", appLang), "server.rack") { onOpen(.server) }
             entry(L10n.t("menu.sync", appLang), "arrow.triangle.2.circlepath", action: onSync)
             entry(L10n.t("menu.logout", appLang), "rectangle.portrait.and.arrow.right",
                   danger: true) {

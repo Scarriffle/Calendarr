@@ -41,11 +41,15 @@ Arbeitsweise und Build-Befehle stehen in `CLAUDE.md`, das gilt weiter.
      (`Views/Components.swift` hält die Basis-Komponenten).
      Seitenmenü nach dem Artboard „Prototyp – Handy": ein einziges `List` —
      Wortmarke, „Meine Kalender" mit farbigen Kästchen, „Gruppen" als Zeilen,
-     Konto-Einträge unten. Umsortieren per langem Druck auf eine Kalenderzeile;
+     unten genau drei Knöpfe (Einstellungen, Synchronisieren, Abmelden).
+     Gruppen, Konten, Profil und Server sind Zeilen in den Einstellungen. Umsortieren per langem Druck auf eine Kalenderzeile;
      der Schalter „Sortieren" ist weg.
      Ab 800pt Fensterbreite (iPad, Mac, breite Split View) steht dasselbe Menü
-     als feste Seitenleiste neben dem Kalender, mit „Neuer Termin" und
-     Mini-Monat wie im Artboard „Prototyp – Web".
+     als feste Seitenleiste neben dem Kalender, mit Mini-Monat wie im Artboard
+     „Prototyp – Web"; neue Termine macht überall der Knopf unten rechts.
+     Die Kalenderliste lädt ein `CalendarListModel`, das dem Host gehört — als
+     `@State` in den Zeilen selbst mit `.task` am wechselnden `Group` hing das
+     Laden am Spinner, den es ersetzen sollte, und blieb auf dem iPad hängen.
      Widgets und Watch-App auf Manrope und die Theme-Farben gebracht; die
      Schriftdateien liegen dazu in jedem Bundle (Widget über `UIAppFonts`,
      Watch über Registrierung beim Start, weil deren Plist generiert wird).

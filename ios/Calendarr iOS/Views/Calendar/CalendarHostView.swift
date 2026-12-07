@@ -38,6 +38,11 @@ struct CalendarHostView: View {
     @State private var groups: [CalGroup] = []
     @State private var showNewBirthday = false
     @State private var showDrawer = false
+    /// The side menu's calendar list. Held here, not in the menu, so it is
+    /// loaded once and survives the switch between overlay and sidebar — and
+    /// so the loading is owned by a view that does not come and go. See
+    /// CalendarListModel.
+    @State private var calendars = CalendarListModel()
 
     private var titleString: String {
         if store.viewType == .month {
@@ -50,13 +55,31 @@ struct CalendarHostView: View {
     }
 
     var body: some View {
-        Group {
-            if usesSidebar { sidebarLayout } else { overlayLayout }
+        // One structure for both layouts: the calendar keeps its place in the
+        // HStack, and only the sidebar comes and goes. Two separate branches
+        // would throw the calendar away and build it again the moment the
+        // window's width first arrives.
+        HStack(spacing: 0) {
+            if usesSidebar {
+                CalendarDrawer(
+                    api: api, store: store, groups: groups,
+                    onSwitchGroup: { g in switchGroup(g) },
+                    onOpen: { dest in menuDestination = dest },
+                    onSync: { Task { await syncFromServer(force: true) } },
+                    onClose: {},
+                    calendars: calendars,
+                    isSidebar: true
+                )
+                .frame(width: 272)
+            }
+            calendarPane
         }
         // The drawer is sized against the window, not the screen. On iPad in
         // Split View or Stage Manager those differ, and a screen-wide drawer
         // would overflow a half-width window.
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { containerWidth = $0 }
+        // Reloads when the active group changes, not on every rebuild.
+        .task(id: store.activeGroup?.id) { await calendars.load(api: api, store: store) }
     }
 
     /// A window wide enough for the prototype's web layout: the menu stays put
@@ -65,61 +88,49 @@ struct CalendarHostView: View {
     /// overlay.
     private var usesSidebar: Bool { containerWidth >= 800 }
 
-    /// iPad, Mac, wide Split View: sidebar + calendar, as "Prototyp – Web".
-    private var sidebarLayout: some View {
-        HStack(spacing: 0) {
-            CalendarDrawer(
-                api: api, store: store, groups: groups,
-                onSwitchGroup: { g in switchGroup(g) },
-                onOpen: { dest in menuDestination = dest },
-                onSync: { Task { await syncFromServer(force: true) } },
-                onClose: {},
-                isSidebar: true,
-                onNewEvent: { editorContext = .create(.now) }
-            )
-            .frame(width: 272)
-            calendarBody
-        }
-    }
-
-    private var overlayLayout: some View {
+    /// The calendar, plus the overlay menu where there is no sidebar.
+    private var calendarPane: some View {
         ZStack(alignment: .leading) {
             calendarBody
             // Dim scrim behind the open drawer.
-            if showDrawer {
+            if showDrawer && !usesSidebar {
                 Color.black.opacity(0.35)
                     .ignoresSafeArea()
                     .transition(.opacity)
                     .onTapGesture { closeDrawer() }
             }
-            // Off-canvas left drawer.
-            CalendarDrawer(
-                api: api, store: store, groups: groups,
-                onSwitchGroup: { g in closeDrawer(); switchGroup(g) },
-                onOpen: { dest in closeDrawer(); menuDestination = dest },
-                onSync: { closeDrawer(); Task { await syncFromServer(force: true) } },
-                onClose: { closeDrawer() }
-            )
-            .frame(width: drawerWidth)
-            .frame(maxHeight: .infinity, alignment: .top)
-            .shadow(color: .black.opacity(showDrawer ? 0.25 : 0), radius: 12, x: 4)
-            .offset(x: showDrawer ? 0 : -(drawerWidth + 60))
-            .animation(.easeInOut(duration: 0.25), value: showDrawer)
-            // Swipe the drawer toward the left edge to close it.
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 20)
-                    .onEnded { v in
-                        if showDrawer, v.translation.width < -45,
-                           abs(v.translation.width) > abs(v.translation.height) {
-                            closeDrawer()
+            // Off-canvas left drawer — only where the sidebar is not already on
+            // screen.
+            if !usesSidebar {
+                CalendarDrawer(
+                    api: api, store: store, groups: groups,
+                    onSwitchGroup: { g in closeDrawer(); switchGroup(g) },
+                    onOpen: { dest in closeDrawer(); menuDestination = dest },
+                    onSync: { closeDrawer(); Task { await syncFromServer(force: true) } },
+                    onClose: { closeDrawer() },
+                    calendars: calendars
+                )
+                .frame(width: drawerWidth)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .shadow(color: .black.opacity(showDrawer ? 0.25 : 0), radius: 12, x: 4)
+                .offset(x: showDrawer ? 0 : -(drawerWidth + 60))
+                .animation(.easeInOut(duration: 0.25), value: showDrawer)
+                // Swipe the drawer toward the left edge to close it.
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 20)
+                        .onEnded { v in
+                            if showDrawer, v.translation.width < -45,
+                               abs(v.translation.width) > abs(v.translation.height) {
+                                closeDrawer()
+                            }
                         }
-                    }
-            )
+                )
+            }
         }
         // A narrow leading strip opens the drawer via edge-swipe (kept off the
         // content area so month paging / week swipe stay free).
         .overlay(alignment: .leading) {
-            if !showDrawer {
+            if !showDrawer && !usesSidebar {
                 Color.clear
                     .frame(width: 18)
                     .frame(maxHeight: .infinity)
@@ -177,7 +188,7 @@ struct CalendarHostView: View {
                 }
                 .animation(.easeInOut(duration: 0.2), value: store.isLoading || store.isCachingBackground)
         }
-        .overlay(alignment: .bottomTrailing) { if !usesSidebar { solidFAB } }
+        .overlay(alignment: .bottomTrailing) { solidFAB }
         .modifier(calendarSheets)
         .task { await startup() }
         .onChange(of: store.currentDate) { _, _ in Task { await onNavigate() } }
@@ -209,18 +220,32 @@ struct CalendarHostView: View {
     @ViewBuilder private var barContents: some View {
         HStack(spacing: Theme.Space.sm) {
             if !hideMenuButton && !usesSidebar { menuButton }
-            Spacer(minLength: Theme.Space.sm)
-            if isWide { viewSwitcher.frame(maxWidth: 440) }
-            Button(L10n.t("nav.today", appLang)) { store.moveToToday() }
-                .font(Theme.font(Theme.TypeSize.bodyLarge, .semibold))
-                .lineLimit(1).fixedSize()
+            // The views fill whatever is between the menu button and "Today",
+            // which on a phone is the whole middle of the row. Both controls
+            // are 36pt tall, so the row reads as one line of controls.
+            viewSwitcher.frame(maxWidth: isWide ? 460 : .infinity)
+            if !isWide { Spacer(minLength: 0) }
+            todayButton
         }
         .padding(.horizontal, Theme.Space.sm)
-        .frame(height: 48)
+        .frame(height: 52)
     }
 
-    /// iPad, Mac and a wide Split View have room to spell the views out next to
-    /// "Today"; a phone gets them on their own line instead.
+    private var todayButton: some View {
+        Button { store.moveToToday() } label: {
+            Text(L10n.t("nav.today", appLang))
+                .font(Theme.font(Theme.TypeSize.bodyLarge, .semibold))
+                .lineLimit(1)
+                .padding(.horizontal, Theme.Space.md)
+                .frame(height: 36)
+                .background(Color(hex: segmentHex), in: RoundedRectangle(cornerRadius: 10))
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+    }
+
+    /// Wide enough that the views do not need the whole middle of the row:
+    /// iPad, Mac, a wide Split View.
     private var isWide: Bool { containerWidth >= 700 }
 
     /// Which views the switcher offers. Quarter only where there is room for it
@@ -247,10 +272,10 @@ struct CalendarHostView: View {
                     Text(vt.label(appLang))
                         .font(Theme.font(Theme.TypeSize.body, on ? .semibold : .medium))
                         .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        .minimumScaleFactor(0.7)
                         .foregroundStyle(on ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
                         .frame(maxWidth: .infinity)
-                        .frame(height: 32)
+                        .frame(height: 30)
                         .background(
                             RoundedRectangle(cornerRadius: 7)
                                 .fill(on ? Color.accentColor.opacity(0.20) : .clear)
@@ -262,6 +287,7 @@ struct CalendarHostView: View {
             }
         }
         .padding(3)
+        .frame(height: 36)
         .background(Color(hex: segmentHex), in: RoundedRectangle(cornerRadius: 10))
         .accessibilityLabel(L10n.t("view.change", appLang))
     }
@@ -300,11 +326,6 @@ struct CalendarHostView: View {
         VStack(spacing: 0) {
             barContents
             titleBar
-            if !isWide {
-                viewSwitcher
-                    .padding(.horizontal, Theme.Space.md)
-                    .padding(.bottom, Theme.Space.sm)
-            }
         }
         .background(
             surfaceHex.isEmpty ? AnyShapeStyle(Material.bar) : AnyShapeStyle(Color(hex: surfaceHex))
