@@ -30,10 +30,18 @@ Arbeitsweise und Build-Befehle stehen in `CLAUDE.md`, das gilt weiter.
    Ohne `ACTION_EDIT`-Fallback: das Event-Payload trägt die Geräte-ID, aber nicht die
    Kontakt-ID. Reicht bis targetSdk 36, siehe `shortcut:`-Kommentar in `ContactsWriter.kt`.
 3. **App-Redesign** nach `docs/REDESIGN-APPS.md`: Oberfläche neu (iOS `Views/`,
-   Android `ui/`), Logik bleibt. Zuerst Offline-Speicher der Termine (auch iPad/Mac),
-   dann Grundlagen (Manrope, Theme aus `design-tokens.json`), dann Hauptscreen.
-   Vorlage: Canvas „Calendarr Redesign“, Prototypen Handy und Web
-   (https://claude.ai/artifact/1LgyRqrP7Jvr9NryGXfUHw).
+   Android `ui/`), Logik bleibt. Vorlage: Canvas „Calendarr Redesign“, Prototypen
+   Handy und Web (https://claude.ai/artifact/1LgyRqrP7Jvr9NryGXfUHw).
+   Der Offline-Speicher steht noch aus — auf Wunsch des Nutzers kam der Look zuerst.
+   - iOS erledigt: Theme aus den Tokens (hell/dunkel/System/Eigene), Manrope,
+     kein Liquid Glass, Kopf- und Titelzeile mit Ansichts-Dropdown, getönte
+     Termin-Kacheln mit Punkt, Heute-Marker in Theme-Farbe, gedimmte Tage
+     anderer Monate, Termindetails und Editor als Karten
+     (`Views/Components.swift` hält die Basis-Komponenten).
+   - iOS offen: Einstellungen, Seitenmenü, Widgets und Watch, iPad/Mac-Layout mit
+     Seitenleiste und Mini-Kalender, Wiederholung im Editor.
+   - Android offen: ganze Oberfläche, `Theme.kt` hat noch keinen Modus und keine
+     helle Palette.
 4. Web-Reste: Seitenleiste nach Mockup, Monatskopf/Monatsgrenze wie im Prototyp,
    Editor als Zeilen (Beschriftung links, Wert rechts).
 5. ~~Aufräumen~~ — erledigt: `xcuserdata/` ignoriert und aus dem Index, `.git/stale-*`
