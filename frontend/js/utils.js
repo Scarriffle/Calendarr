@@ -114,6 +114,12 @@ export const DEFAULT_TEXT_COLOR = DEFAULT_COLORS.text_color;
 export const DEFAULT_LINE_COLOR = DEFAULT_COLORS.line_color;
 export const DEFAULT_BG_COLOR   = DEFAULT_COLORS.bg_color;
 
+/// Text or a mark on a coloured fill: dark on a light colour (the green accent in
+/// dark mode), white otherwise. Picks whichever contrasts more — the same rule
+/// `Theme.onColor` applies on iOS and `WidgetTheme.onColor` in the widgets.
+export const onColour = hex =>
+  contrastRatio('#111111', hex) > contrastRatio('#FFFFFF', hex) ? '#111111' : '#FFFFFF';
+
 export function applyTheme(settings) {
   // Outside manual mode the instance theme decides; the user's own colours stay
   // stored but do not apply, so switching back to manual restores them intact.
@@ -131,9 +137,6 @@ export function applyTheme(settings) {
   root.style.setProperty('--primary-dim', hexToRgba(primary, 0.15));
   root.style.setProperty('--accent',      settings.accent_color  || baseColor('accent_color'));
   root.style.setProperty('--today-color', settings.today_color   || baseColor('today_color'));
-  // Text on a coloured fill: dark on a light colour (the green accent in dark
-  // mode), white otherwise. Picks whichever contrasts more.
-  const onColour = hex => contrastRatio('#111111', hex) > contrastRatio('#FFFFFF', hex) ? '#111111' : '#FFFFFF';
   root.style.setProperty('--on-primary', onColour(primary));
   root.style.setProperty('--on-accent',  onColour(settings.accent_color || baseColor('accent_color')));
   root.style.setProperty('--on-today',   onColour(settings.today_color  || baseColor('today_color')));

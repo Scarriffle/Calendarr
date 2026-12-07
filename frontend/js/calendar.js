@@ -1,5 +1,5 @@
 ﻿import { api } from './api.js';
-import { applyTheme, applyFavicon, isToday, isSameDay, toLocalDatetimeInput, toDateInput, dateKey, dayOfWeek, weekStart, renderDescriptionHtml } from './utils.js';
+import { applyTheme, applyFavicon, isToday, isSameDay, toLocalDatetimeInput, toDateInput, dateKey, dayOfWeek, weekStart, renderDescriptionHtml, onColour } from './utils.js';
 import { renderMonth }  from './views/month.js';
 import { renderWeek }   from './views/week.js';
 import { renderAgenda } from './views/agenda.js';
@@ -677,10 +677,17 @@ function renderMiniCal() {
     cur.setDate(cur.getDate() + 1);
   }
 
+  // The week the calendar is showing, tinted as a block (artboard "Prototyp –
+  // Web"): it is what ties the grid to the view beside it.
+  const shownWeekStart = weekStart(state.currentDate, weekStartDay);
+  const shownWeekEnd = new Date(shownWeekStart);
+  shownWeekEnd.setDate(shownWeekEnd.getDate() + 6);
+
   const html = days.map(day => {
     const isOther = day.getMonth() !== miniD.getMonth();
     const isToday_ = isToday(day);
     const isSelected = isSameDay(day, state.currentDate);
+    const inWeek = day >= shownWeekStart && day <= shownWeekEnd;
     const colors = dayColors.get(`${day.getFullYear()}-${day.getMonth()}-${day.getDate()}`);
     const hasEvs = !!colors;
     const cls = [
@@ -688,6 +695,7 @@ function renderMiniCal() {
       isOther   ? 'other-month' : '',
       isToday_  ? 'today'    : '',
       isSelected && !isToday_ ? 'selected' : '',
+      inWeek && !isToday_ && !isSelected ? 'in-week' : '',
       hasEvs    ? 'has-events' : '',
     ].filter(Boolean).join(' ');
     // At most MINI_MAX_DOTS dots — more than that no longer fits under the digit.
@@ -902,14 +910,14 @@ function renderCalendarList() {
   }
 
   container.innerHTML = entries.map(e =>
-    `<div class="cal-item" draggable="true" data-key="${e.key}" data-source="${e.source}" ${e.dataId} title="${escHtml(e.name)} · ${escHtml(e.sourceLabel)}">
+    `<div class="cal-item" draggable="true" data-key="${e.key}" data-source="${e.source}" ${e.dataId} title="${escHtml(e.name)} · ${escHtml(e.sourceLabel)}" style="--cal-c:${e.color};--cal-on:${onColour(e.color)}">
       <span class="cal-drag-handle" title="${t('drag_reorder')}">⠿</span>
       <input type="checkbox" ${e.enabled ? 'checked' : ''} data-source="${e.source}" ${e.dataId} />
-      <div class="cal-item-dot" style="background:${e.color}" data-source="${e.source}" ${e.dataId} title="${t('change_color')}"></div>
       ${e.isGroupCal ? `<span class="cal-shared-flag" title="${escHtml(e.sourceLabel)}">${groupIconSvg(e.groupIcon || 'people', 13)}</span>` : ''}
       ${e.groupVisible ? `<span class="cal-shared-flag cal-shared-flag-own" title="${t('group_visible_flag')}">${shareIconSvg(state.settings?.share_calendar_icon || 'share', 13)}</span>` : ''}
       <span class="cal-item-name" data-source="${e.source}">${escHtml(e.name)}</span>
       ${e.readOnly ? `<span class="cal-shared-flag cal-readonly-flag" title="${t('perm_read')}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/><line x1="3" y1="3" x2="21" y2="21"/></svg></span>` : ''}
+      <div class="cal-item-dot" style="background:${e.color}" data-source="${e.source}" ${e.dataId} title="${t('change_color')}"></div>
       ${e.reminders ? `<button class="icon-btn mini-btn cal-item-bell ${e.remindersEnabled ? '' : 'off'}" data-source="${e.source}" ${e.dataId} title="${e.remindersEnabled ? t('calendar_reminders_on') : t('calendar_reminders_off')}">${e.remindersEnabled ? BELL : BELL_OFF}</button>` : ''}
       ${e.remove ? `<button class="icon-btn mini-btn cal-item-remove" data-source="${e.source}" ${e.dataId} title="${e.remove.title}">${e.remove.icon}</button>` : ''}
     </div>`
@@ -1329,6 +1337,11 @@ function bindTopbar() {
   };
 
   document.getElementById('btn-settings').onclick = openSettingsModal;
+  document.getElementById('sb-settings').onclick = openSettingsModal;
+  // The profile modal is wired in app.js; click its button rather than reach
+  // across modules for the opener.
+  document.getElementById('sb-profile').onclick = () =>
+    document.getElementById('btn-profile').click();
   document.getElementById('btn-create-event').onclick = () => openNewEventModal(state.selectedDate || state.currentDate);
   const fab = document.getElementById('btn-create-fab');
   if (fab) fab.onclick = () => openNewEventModal(state.selectedDate || state.currentDate);
@@ -3592,10 +3605,10 @@ function renderGroupMemberFilter() {
   const row = (numKey, colorKey, name, baseColor) => {
     const hidden = state.hiddenGroupMembers.has(numKey);
     const color = groupColorOverride(gid, colorKey) || baseColor || '#4285f4';
-    return `<div class="cal-item gm-row">
+    return `<div class="cal-item gm-row" style="--cal-c:${color};--cal-on:${onColour(color)}">
       <input type="checkbox" class="gm-vis" ${hidden ? '' : 'checked'} data-k="${colorKey}" />
-      <div class="cal-item-dot gm-dot" style="background:${color}" data-k="${colorKey}" data-color="${color}" title="${t('change_color')}"></div>
       <span class="cal-item-name">${escHtml(name)}</span>
+      <div class="cal-item-dot gm-dot" style="background:${color}" data-k="${colorKey}" data-color="${color}" title="${t('change_color')}"></div>
     </div>`;
   };
   // Only members who actually share a calendar into the group get a toggle —

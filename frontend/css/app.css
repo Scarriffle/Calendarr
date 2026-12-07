@@ -296,14 +296,17 @@ a { color: var(--primary); text-decoration: none; }
    a caret section on the right that opens a small menu (new event / new birthday). */
 .create-split {
   display: flex; align-items: stretch; margin: 16px 12px 8px;
-  border-radius: 999px;
+  /* 44px tall, radius 12 — the artboard's sidebar button, not a pill. */
+  min-height: 44px;
+  border-radius: 12px;
   box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 35%, transparent);
 }
-.create-split .btn-fab { margin: 0; box-shadow: none; border-radius: 0; }
+.create-split .btn-fab { margin: 0; box-shadow: none; border-radius: 0; padding: 0 18px; }
 .create-split .btn-fab:hover { transform: none; box-shadow: none; filter: brightness(1.08); }
-.create-split .create-main { flex: 1; justify-content: center; border-radius: 999px 0 0 999px; }
+.create-split .create-main { flex: 1; justify-content: center; border-radius: 12px 0 0 12px; gap: 8px; }
+.create-split .create-main svg { width: 18px; height: 18px; }
 .create-split .create-caret {
-  flex: 0 0 auto; padding: 12px 14px; border-radius: 0 999px 999px 0;
+  flex: 0 0 auto; padding: 0 12px; border-radius: 0 12px 12px 0;
   border-left: 1px solid color-mix(in srgb, #fff 25%, transparent);
 }
 .create-split .create-caret svg { width: 18px; height: 18px; }
@@ -749,6 +752,9 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
   background: var(--bg-sidebar);
   border-right: 1px solid var(--border);
   flex-shrink: 0;
+  /* Column, so the settings/profile foot can sit at the bottom the way the
+     artboard pins it (margin-top:auto there, flex:1 on the inner list here). */
+  display: flex; flex-direction: column;
   overflow-y: auto;
   overflow-x: hidden;
   transition: transform var(--transition);
@@ -756,7 +762,24 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 }
 .sidebar::-webkit-scrollbar { display: none; }
 .sidebar.collapsed { transform: translateX(calc(-1 * var(--sidebar-w))); margin-right: calc(-1 * var(--sidebar-w)); }
-.sidebar-inner { padding-bottom: 8px; }
+.sidebar-inner { padding-bottom: 8px; flex: 1 0 auto; }
+/* Settings and profile at the foot of the sidebar (artboard "Prototyp – Web").
+   They stay in the top bar too — on a narrow window the top bar hides them. */
+.sidebar-foot {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 12px 8px 4px; margin: 0 8px;
+  border-top: 1px solid var(--border);
+}
+.sidebar-foot-btn {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 44px; padding: 0 10px;
+  border: 0; border-radius: 10px; background: none;
+  color: var(--text-1); font-size: var(--fs-body-lg); font-weight: 500;
+  text-align: left; cursor: pointer;
+  transition: background var(--transition);
+}
+.sidebar-foot-btn:hover { background: var(--hover-highlight); }
+.sidebar-foot-btn svg { width: 18px; height: 18px; flex: none; color: var(--text-2); }
 .sidebar-copyright {
   display: block; width: 100%;
   padding: 10px 16px 12px;
@@ -800,14 +823,15 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 /* ── Mini Calendar ──────────────────────────────────────── */
 .mini-cal { padding: 12px 16px; }
 .mini-cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-.mini-title { font-size: 13px; font-weight: 500; color: var(--text-1); }
+.mini-title { font-size: var(--fs-body-lg); font-weight: 600; color: var(--text-1); }
 .mini-btn { width: 28px; height: 28px; font-size: 18px; color: var(--text-2); }
 .mini-btn:hover { color: var(--text-1); background: var(--hover-highlight); }
 .mini-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
-.mini-dow { font-size: 11px; color: var(--text-3); padding: 2px 0; font-weight: 500; }
+.mini-dow { font-size: var(--fs-label); color: var(--text-2); padding: 4px 0; font-weight: 500; }
 .mini-cal-days { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
 .mini-day {
-  font-size: 12px; padding: 3px 0; border-radius: 50%;
+  font-size: var(--fs-label); padding: 3px 0; border-radius: 8px;
+  font-variant-numeric: tabular-nums;
   cursor: pointer; transition: background var(--transition);
   color: var(--text-2); width: 28px; height: 28px;
   display: flex; align-items: center; justify-content: center;
@@ -820,6 +844,9 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
   color: var(--on-today); font-weight: 700;
 }
 .mini-day.selected:not(.today) { background: color-mix(in srgb, var(--day-selected-base) 15%, transparent); color: var(--primary); font-weight: 600; }
+/* The week on screen beside the grid, tinted as one block. */
+.mini-day.in-week { background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--text-1); }
+.mini-day.in-week.other-month { color: var(--text-3); }
 /* One dot per calendar with an event that day, in that calendar's colour. */
 .mini-dots {
   position: absolute; bottom: 1px; left: 0; right: 0;
@@ -861,11 +888,37 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
   margin-right: 12px;
 }
 .cal-item:hover { background: var(--hover-highlight); }
-.cal-item-dot {
-  width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; cursor: pointer;
+/* The check box carries the calendar's colour, with a tick while the calendar is
+   shown — the artboard's single control, in place of a checkbox plus a colour
+   dot that said the same thing twice. --cal-c / --cal-on are set per row. */
+.cal-item input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none;
+  width: 18px; height: 18px; flex: none; margin: 0;
+  border: 1.5px solid color-mix(in srgb, var(--cal-c, var(--text-2)) 70%, transparent);
+  border-radius: 5px;
+  background: transparent; cursor: pointer;
+  display: grid; place-items: center;
+  transition: background var(--transition), border-color var(--transition);
 }
+.cal-item input[type="checkbox"]:checked {
+  background: var(--cal-c, var(--text-2)); border-color: var(--cal-c, var(--text-2));
+}
+.cal-item input[type="checkbox"]:checked::after {
+  content: ""; width: 4px; height: 8px;
+  border: 2px solid var(--cal-on, #fff);
+  border-top: 0; border-left: 0;
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+.cal-item input[type="checkbox"]:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* The colour now sits in the check box, so the swatch is only the way to change
+   it: it joins the other row actions and appears on hover. */
+.cal-item-dot {
+  width: 14px; height: 14px; border-radius: 4px; flex-shrink: 0; cursor: pointer;
+  display: none;
+}
+.cal-item:hover .cal-item-dot { display: block; }
 .cal-item-dot:hover { outline: 2px solid var(--text-2); outline-offset: 1px; }
-.cal-item-name { font-size: 13px; flex: 1; min-width: 0; color: var(--text-1); cursor: default; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-item-name { font-size: var(--fs-body-lg); flex: 1; min-width: 0; color: var(--text-1); cursor: default; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal-item-remove { flex-shrink: 0; display: none; }
 .cal-rename-input {
   font-size: 13px; flex: 1; color: var(--text-1);

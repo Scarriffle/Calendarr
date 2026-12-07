@@ -56,8 +56,12 @@ Arbeitsweise und Build-Befehle stehen in `CLAUDE.md`, das gilt weiter.
    - Die Artboards liegen im Design-Canvas „Calendarr Redesign"
      (`project/AppWeb.dc.html`, `project/AppPhone.dc.html`) — dort nachsehen
      statt aus `REDESIGN-APPS.md` zu raten.
-4. Web-Reste: Seitenleiste nach Mockup, Monatskopf/Monatsgrenze wie im Prototyp,
-   Editor als Zeilen (Beschriftung links, Wert rechts).
+4. Web-Reste: Monatskopf/Monatsgrenze wie im Prototyp, Editor als Zeilen
+   (Beschriftung links, Wert rechts).
+   - Seitenleiste erledigt: Erstellen-Block 44px/Radius 12, Mini-Monat mit
+     runden Zellen und getönter Wochenzeile, Kalenderzeilen mit farbigem
+     Häkchen-Kästchen (Farbfeld nur noch beim Überfahren, es öffnet die
+     Farbwahl), Einstellungen und Profil unten angeheftet.
 5. ~~Aufräumen~~ — erledigt: `xcuserdata/` ignoriert und aus dem Index, `.git/stale-*`
    gelöscht. Dabei aufgefallen: die `.gitignore` enthielt ein nicht verankertes `data/`,
    das auch das Android-Quellpaket `.../calendarr/data/` ignoriert hat — neue Dateien
