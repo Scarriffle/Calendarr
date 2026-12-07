@@ -36,10 +36,13 @@ Arbeitsweise und Build-Befehle stehen in `CLAUDE.md`, das gilt weiter.
    - iOS erledigt: Theme aus den Tokens (hell/dunkel/System/Eigene), Manrope,
      kein Liquid Glass, Kopf- und Titelzeile mit Ansichts-Dropdown, getönte
      Termin-Kacheln mit Punkt, Heute-Marker in Theme-Farbe, gedimmte Tage
-     anderer Monate, Termindetails und Editor als Karten
+     anderer Monate, Termindetails und Editor als Karten, Seitenmenü mit den
+     Einträgen aus dem Mockup, Einstellungen als Karten
      (`Views/Components.swift` hält die Basis-Komponenten).
-   - iOS offen: Einstellungen, Seitenmenü, Widgets und Watch, iPad/Mac-Layout mit
-     Seitenleiste und Mini-Kalender, Wiederholung im Editor.
+   - iOS offen: Widgets und Watch, iPad/Mac-Layout mit Seitenleiste und
+     Mini-Kalender, Wiederholung im Editor. `MenuSheet.swift` wird nicht mehr
+     benutzt (das Seitenmenü hat seine Aufgabe übernommen) und kann weg, sobald
+     der Nutzer zustimmt.
    - Android offen: ganze Oberfläche, `Theme.kt` hat noch keinen Modus und keine
      helle Palette.
 4. Web-Reste: Seitenleiste nach Mockup, Monatskopf/Monatsgrenze wie im Prototyp,
