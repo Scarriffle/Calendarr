@@ -228,11 +228,15 @@ struct CalendarHostView: View {
             // On a wide window the button folds the sidebar, so it is there
             // even when the overlay menu's button is switched off.
             if wideWindow || !hideMenuButton { menuButton }
-            // The views fill whatever is between the menu button and "Today",
-            // which on a phone is the whole middle of the row. Both controls
-            // are 36pt tall, so the row reads as one line of controls.
-            viewSwitcher.frame(maxWidth: isWide ? 460 : .infinity)
-            if !isWide { Spacer(minLength: 0) }
+            // The switcher's slot takes everything between the burger and
+            // "Today" (outer frame), and the control is centred in it, capped on
+            // a wide window so the segments do not stretch across a Mac window
+            // (inner frame). Without a greedy child the HStack centres its whole
+            // content and the burger drifts off the left edge. Both controls are
+            // 36pt tall, so the row reads as one line.
+            viewSwitcher
+                .frame(maxWidth: isWide ? 460 : .infinity)
+                .frame(maxWidth: .infinity)
             todayButton
         }
         // Leading gutter as the title bar's, so the burger, the month name and
