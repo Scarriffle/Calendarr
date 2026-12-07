@@ -1367,6 +1367,23 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 .modal-close { font-size: 24px; }
 .modal-body { padding: 20px; overflow-y: auto; flex: 1; scrollbar-width: none; }
 .modal-body::-webkit-scrollbar { display: none; }
+/* No scrollbar, so show that more follows: content fades out and the footer lifts */
+/* Event editor: denser than the other dialogs, related fields share a row */
+#modal-event .modal-header { padding: 12px 20px; }
+#modal-event .modal-body { padding: 14px 20px; }
+#modal-event .form-group { gap: 4px; margin-bottom: 12px; }
+#modal-event .form-row { margin-bottom: 12px; }
+#modal-event .form-group input, #modal-event .form-group select, #modal-event .form-group textarea,
+#modal-event .dt-display, #modal-event .cal-select-trigger { padding-top: 8px; padding-bottom: 8px; }
+#modal-event .input-title { padding: 4px 0 !important; }
+#modal-event .ev-toggles { display: flex; gap: 24px; margin-bottom: 12px; }
+#modal-event .ev-toggles .form-row { margin-bottom: 0; }
+#modal-event .ev-pair { align-items: flex-start; }
+#modal-event .form-group.half { margin-bottom: 0; }
+@media (max-width: 480px) { #modal-event .ev-pair { flex-direction: column; align-items: stretch; } #modal-event .ev-pair .form-group { width: 100%; } }
+#modal-event .ev-pair .form-group { min-width: 0; }
+.modal-body.has-more { mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent); }
+.modal-card:has(.modal-body.has-more) .modal-footer { box-shadow: 0 -10px 18px -10px rgba(0,0,0,.6); }
 .modal-body p { margin: 0 0 14px; font-size: 14px; color: var(--text-1); }
 .modal-body p:last-child { margin-bottom: 0; }
 .modal-body a { color: var(--primary); text-decoration: none; }

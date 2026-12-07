@@ -357,3 +357,13 @@ if ('serviceWorker' in navigator) {
     });
   });
 }
+
+// Modal bodies hide their scrollbar: mark the ones with content below the fold (CSS fades them).
+{
+  const markMore = el => el.classList.toggle('has-more', el.scrollHeight - el.scrollTop - el.clientHeight > 4);
+  const ro = new ResizeObserver(entries => entries.forEach(e => markMore(e.target)));
+  document.querySelectorAll('.modal-body').forEach(el => {
+    ro.observe(el);
+    ['scroll', 'input', 'change', 'click'].forEach(t => el.addEventListener(t, () => markMore(el), { passive: true }));
+  });
+}
