@@ -40,9 +40,7 @@ Arbeitsweise und Build-Befehle stehen in `CLAUDE.md`, das gilt weiter.
      Einträgen aus dem Mockup, Einstellungen als Karten
      (`Views/Components.swift` hält die Basis-Komponenten).
    - iOS offen: Widgets und Watch, iPad/Mac-Layout mit Seitenleiste und
-     Mini-Kalender, Wiederholung im Editor. `MenuSheet.swift` wird nicht mehr
-     benutzt (das Seitenmenü hat seine Aufgabe übernommen) und kann weg, sobald
-     der Nutzer zustimmt.
+     Mini-Kalender, Wiederholung im Editor.
    - Android offen: ganze Oberfläche, `Theme.kt` hat noch keinen Modus und keine
      helle Palette.
 4. Web-Reste: Seitenleiste nach Mockup, Monatskopf/Monatsgrenze wie im Prototyp,
