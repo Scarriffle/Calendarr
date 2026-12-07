@@ -10,24 +10,24 @@ import { LANGUAGES } from './i18n.js';
 // Canonical default colours — the single source for the web. Reset writes these.
 // Redesign 12/2026 (docs/design-tokens.json): green accent, dark by default.
 export const DEFAULT_COLORS = {
-  primary_color:       '#5FD08F',
+  primary_color:       '#27A05A',
   accent_color:        '#FF6B6B',
-  today_color:         '#5FD08F',
+  today_color:         '#27A05A',
   text_color:          '#ECEBE7',
   bg_color:            '#121315',
   line_color:          '#2B2C30',
   surface_color:       '#1A1B1E',
-  month_divider_color: '#5FD08F',
-  month_label_color:   '#7FE0A8',
+  month_divider_color: '#27A05A',
+  month_label_color:   '#5BC98A',
   // Fine-grained element colours (see THEME.md). day_selected/today_bg are
   // applied as a subtle tint of the chosen colour; the rest are applied solid.
   hover_highlight_color: '#232428',
   icon_inactive_color:   '#A2A3A8',
   icon_active_color:     '#ECEBE7',
   day_hover_color:       '#202124',
-  day_selected_color:    '#5FD08F',
+  day_selected_color:    '#27A05A',
   day_bg_color:          '#1A1B1E',
-  today_bg_color:        '#5FD08F',
+  today_bg_color:        '#27A05A',
 };
 
 // The same keys for the light scheme. Used when the light scheme is active and

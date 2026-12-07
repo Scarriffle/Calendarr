@@ -4,21 +4,21 @@
   "_docs": "https://git.scarriffle.com/Scarriffle/Calendarr/src/branch/beta/THEME.md",
   "exported_at": "2026-12-07T08:00:00.000Z",
   "settings": {
-    "primary_color": "#5FD08F",
+    "primary_color": "#27A05A",
     "accent_color": "#FF6B6B",
-    "today_color": "#5FD08F",
+    "today_color": "#27A05A",
     "text_color": "#ECEBE7",
     "bg_color": "#121315",
     "surface_color": "#1A1B1E",
     "line_color": "#2B2C30",
-    "month_divider_color": "#5FD08F",
-    "month_label_color": "#7FE0A8",
+    "month_divider_color": "#27A05A",
+    "month_label_color": "#5BC98A",
     "hover_highlight_color": "#232428",
     "icon_inactive_color": "#A2A3A8",
     "icon_active_color": "#ECEBE7",
     "day_hover_color": "#202124",
-    "day_selected_color": "#5FD08F",
+    "day_selected_color": "#27A05A",
     "day_bg_color": "#1A1B1E",
-    "today_bg_color": "#5FD08F"
+    "today_bg_color": "#27A05A"
   }
 }

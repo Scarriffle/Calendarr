@@ -38,22 +38,22 @@ untouched reproduces the previous automatic look; setting it overrides that.
 
 | Key | What it colours | Default dark | Default light |
 |---|---|---|---|
-| `primary_color` | Primary/brand colour — buttons, links, active states, and the browser favicon/tab colour | `#5FD08F` | `#1F8A4C` |
+| `primary_color` | Primary/brand colour — buttons, links, active states, and the browser favicon/tab colour | `#27A05A` | `#1F8A4C` |
 | `accent_color` | Accent — danger actions, the "now" line, reminders | `#FF6B6B` | `#D93A3A` |
-| `today_color` | "Today" accent: the day-number circle and today's labels | `#5FD08F` | `#1F8A4C` |
+| `today_color` | "Today" accent: the day-number circle and today's labels | `#27A05A` | `#1F8A4C` |
 | `text_color` | Base text colour (secondary/tertiary text is derived from it) | `#ECEBE7` | `#1C1D1F` |
 | `bg_color` | App background | `#121315` | `#F6F5F1` |
 | `surface_color` | Sidebar / top bar / card surfaces (derived from `bg_color` when unset) | `#1A1B1E` | `#FFFFFF` |
 | `line_color` | Borders and grid lines | `#2B2C30` | `#E4E2DC` |
-| `month_divider_color` | The line marking a month change in the scrolling month view | `#5FD08F` | `#1F8A4C` |
-| `month_label_color` | The month abbreviation shown at a month change | `#7FE0A8` | `#15683A` |
+| `month_divider_color` | The line marking a month change in the scrolling month view | `#27A05A` | `#1F8A4C` |
+| `month_label_color` | The month abbreviation shown at a month change | `#5BC98A` | `#15683A` |
 | `hover_highlight_color` | General interactive hover — buttons, menu items, list rows | `#232428` | `#ECEAE4` |
 | `icon_inactive_color` | Sidebar action icons (notification bell *off*, hide/eye, delete/trash, "not editable") in their resting / off / not-hovered state | `#A2A3A8` | `#5E6066` |
 | `icon_active_color` | The same sidebar action icons when hovered, pressed, or *on* (e.g. notification bell enabled) | `#ECEBE7` | `#1C1D1F` |
 | `day_hover_color` | Hover background over a calendar day (month / week / quarter / agenda / mini-calendar / date picker) | `#202124` | `#F0EEE9` |
-| `day_selected_color` | The selected day — applied as a subtle tint of this colour | `#5FD08F` | `#1F8A4C` |
+| `day_selected_color` | The selected day — applied as a subtle tint of this colour | `#27A05A` | `#1F8A4C` |
 | `day_bg_color` | Normal (unselected, non-today) day background. Defaults to the app background so days look transparent | `#1A1B1E` | `#FFFFFF` |
-| `today_bg_color` | Today's day-cell background — applied as a subtle tint of this colour | `#5FD08F` | `#1F8A4C` |
+| `today_bg_color` | Today's day-cell background — applied as a subtle tint of this colour | `#27A05A` | `#1F8A4C` |
 
 Notes:
 - `day_selected_color` and `today_bg_color` are applied as a low-opacity tint of
