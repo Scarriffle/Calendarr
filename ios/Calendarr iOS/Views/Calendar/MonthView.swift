@@ -174,13 +174,23 @@ struct MonthView: View {
     }
 
     /// Determine the header month from the currently-scrolled week.
-    /// Rule: take the month of the topmost visible week's start day. This
-    /// means as long as the "1." of the next month is still visible in the
-    /// top row, the header keeps showing the previous month – and only flips
-    /// to the new month once its "1." has scrolled out of view above.
+    ///
+    /// Rule: the topmost visible row decides, and if a month BEGINS inside that
+    /// row, that new month is the one on screen — everything under the row
+    /// belongs to it. This is also exactly where the arrows scroll to (the week
+    /// holding the 1st), so the header and the next arrow press cannot
+    /// disagree.
+    ///
+    /// Taking the month of the row's first day, as this did, broke every month
+    /// that does not start on a Monday: stepping from March to April scrolled
+    /// to the row Mar 29 – Apr 4, which that rule called March. The header
+    /// stayed on March, April's days were drawn as another month's, and the
+    /// next press "moved" to April without scrolling anywhere.
     private func publishVisibleMonth(from week: Date?) {
         guard let w = week else { return }
-        let month = cal.date(from: cal.dateComponents([.year, .month], from: w)) ?? w
+        let end = cal.date(byAdding: .day, value: 6, to: w) ?? w
+        let base = cal.isDate(w, equalTo: end, toGranularity: .month) ? w : end
+        let month = cal.date(from: cal.dateComponents([.year, .month], from: base)) ?? base
         if store.visibleMonth != month {
             store.visibleMonth = month
         }
