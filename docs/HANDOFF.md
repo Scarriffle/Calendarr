@@ -50,6 +50,11 @@ Arbeitsweise und Build-Befehle stehen in `CLAUDE.md`, das gilt weiter.
      Die Kalenderliste lädt ein `CalendarListModel`, das dem Host gehört — als
      `@State` in den Zeilen selbst mit `.task` am wechselnden `Group` hing das
      Laden am Spinner, den es ersetzen sollte, und blieb auf dem iPad hängen.
+     Die Seitenleiste lässt sich über den Menüknopf einklappen
+     (`sidebarCollapsed`), der Mini-Monat über die Einstellungen abschalten
+     (`showMiniMonth`); beides geräte-lokal. Der Mini-Monat markiert nur, was
+     die Ansicht daneben wirklich zeigt — Woche in der Wochenansicht, Tag in
+     der Tagesansicht, in Monat/Quartal/Terminen nichts.
      Widgets und Watch-App auf Manrope und die Theme-Farben gebracht; die
      Schriftdateien liegen dazu in jedem Bundle (Widget über `UIAppFonts`,
      Watch über Registrierung beim Start, weil deren Plist generiert wird).

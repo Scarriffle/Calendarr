@@ -26,6 +26,9 @@ struct CalendarHostView: View {
     @AppStorage("segmentColor") private var segmentHex = "#232428"
     // Device-local: hide the hamburger (drawer then opens only via edge-swipe).
     @AppStorage("hideMenuButton") private var hideMenuButton = false
+    // Device-local: the sidebar folded away, for the full width of a portrait
+    // iPad. The menu button brings it back.
+    @AppStorage("sidebarCollapsed") private var sidebarCollapsed = false
 
     @Environment(\.scenePhase) private var scenePhase
 
@@ -82,11 +85,14 @@ struct CalendarHostView: View {
         .task(id: store.activeGroup?.id) { await calendars.load(api: api, store: store) }
     }
 
-    /// A window wide enough for the prototype's web layout: the menu stays put
-    /// beside the calendar instead of sliding over it. 800pt covers an iPad in
-    /// portrait and anything wider; a phone and a narrow Split View stay on the
-    /// overlay.
-    private var usesSidebar: Bool { containerWidth >= 800 }
+    /// A window wide enough for the prototype's web layout: 800pt covers an
+    /// iPad in portrait and anything wider; a phone and a narrow Split View
+    /// stay on the overlay menu.
+    private var wideWindow: Bool { containerWidth >= 800 }
+
+    /// The menu stays put beside the calendar — unless it has been folded away,
+    /// which gives a portrait iPad the whole width back.
+    private var usesSidebar: Bool { wideWindow && !sidebarCollapsed }
 
     /// The calendar, plus the overlay menu where there is no sidebar.
     private var calendarPane: some View {
@@ -219,7 +225,9 @@ struct CalendarHostView: View {
     /// full-width line below.
     @ViewBuilder private var barContents: some View {
         HStack(spacing: Theme.Space.sm) {
-            if !hideMenuButton && !usesSidebar { menuButton }
+            // On a wide window the button folds the sidebar, so it is there
+            // even when the overlay menu's button is switched off.
+            if wideWindow || !hideMenuButton { menuButton }
             // The views fill whatever is between the menu button and "Today",
             // which on a phone is the whole middle of the row. Both controls
             // are 36pt tall, so the row reads as one line of controls.
@@ -355,18 +363,23 @@ struct CalendarHostView: View {
         Task { await forceReload() }
     }
 
-    /// Opens the side drawer (calendars + groups + navigation). Tinted when a
-    /// filter/group is active so the user sees state at a glance.
+    /// Folds the sidebar on a wide window, opens the overlay menu on a narrow
+    /// one. Tinted when a filter/group is active so the user sees state at a
+    /// glance.
     private var menuButton: some View {
         Button {
-            withAnimation(.easeInOut(duration: 0.25)) { showDrawer = true }
+            if wideWindow {
+                withAnimation(.easeInOut(duration: 0.22)) { sidebarCollapsed.toggle() }
+            } else {
+                withAnimation(.easeInOut(duration: 0.25)) { showDrawer = true }
+            }
         } label: {
-            Image(systemName: "line.3.horizontal")
+            Image(systemName: wideWindow ? "sidebar.leading" : "line.3.horizontal")
                 .font(.system(size: 18, weight: .medium))
                 .foregroundStyle(store.activeGroup == nil && store.hiddenCalendarKeys.isEmpty ? .primary : Color.accentColor)
                 .frame(width: 36, height: 36)
         }
-        .accessibilityLabel(L10n.t("nav.menu", appLang))
+        .accessibilityLabel(L10n.t(wideWindow ? "nav.sidebar" : "nav.menu", appLang))
     }
 
     // MARK: – Error banners

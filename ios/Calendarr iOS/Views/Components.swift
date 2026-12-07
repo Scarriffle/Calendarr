@@ -181,7 +181,9 @@ struct CalendarBadge: View {
 struct ThemeSection<Content: View>: View {
     var title: String? = nil
     var note: String? = nil
-    var spacing: CGFloat = Theme.Space.md
+    // Settings rows are mostly one line of text, and 12pt between them read as
+    // one squeezed block. 16 gives each row its own line.
+    var spacing: CGFloat = Theme.Space.lg
     @ViewBuilder var content: Content
 
     @AppStorage("textColor")    private var textHex = ""

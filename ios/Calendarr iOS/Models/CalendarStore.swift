@@ -742,12 +742,26 @@ class CalendarStore {
 
     func moveToToday() { currentDate = .now }
 
-    func navigatePrev() {
-        currentDate = userCalendar.date(byAdding: navComponent, value: navAmount * -1, to: currentDate) ?? currentDate
-    }
+    func navigatePrev() { navigate(by: navAmount * -1) }
 
-    func navigateNext() {
-        currentDate = userCalendar.date(byAdding: navComponent, value: navAmount, to: currentDate) ?? currentDate
+    func navigateNext() { navigate(by: navAmount) }
+
+    /// Step from what is ON SCREEN, not from the last place the app jumped to.
+    /// The continuously scrolling month view only moves `visibleMonth` as the
+    /// user scrolls — `currentDate` stays wherever the last tap or arrow left
+    /// it. Stepping from that one sent an arrow press from August 2028 to June
+    /// 2027. In month view the visible month is the base, and both move
+    /// together so the title, the grid and the next press agree.
+    private func navigate(by amount: Int) {
+        let cal = userCalendar
+        if viewType == .month {
+            let base = cal.date(from: cal.dateComponents([.year, .month], from: visibleMonth)) ?? visibleMonth
+            guard let target = cal.date(byAdding: .month, value: amount, to: base) else { return }
+            visibleMonth = target
+            currentDate = target
+            return
+        }
+        currentDate = cal.date(byAdding: navComponent, value: amount, to: currentDate) ?? currentDate
     }
 
     private var navComponent: Calendar.Component {

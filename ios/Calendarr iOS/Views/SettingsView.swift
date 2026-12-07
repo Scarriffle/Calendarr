@@ -4,6 +4,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     let api: CalendarrAPI
     @AppStorage("hideMenuButton")    private var hideMenuButton = false
+    @AppStorage("showMiniMonth")     private var showMiniMonth = true
     @AppStorage("cacheMonths")       private var cacheMonths = 3
     @AppStorage("appLanguage")       private var appLang = "system"
     @AppStorage("monthDividerColor") private var dividerHex = "#7090C0"
@@ -114,11 +115,27 @@ struct SettingsView: View {
     /// they belong in here, and the menu is down to three buttons.
     private var manageSection: some View {
         ThemeSection(title: L10n.t("settings.nav.account", appLang)) {
-            manageRow(L10n.t("groups.title", appLang), "person.2", .groups)
-            manageRow(L10n.t("menu.accounts", appLang), "tray.2", .accounts)
             manageRow(L10n.t("menu.profile", appLang), "person.circle", .profile)
+            manageRow(L10n.t("menu.accounts", appLang), "tray.2", .accounts)
+            manageRow(L10n.t("groups.title", appLang), "person.2", .groups)
             manageRow(L10n.t("menu.server", appLang), "server.rack", .server)
         }
+    }
+
+    /// Label left, the choice as a menu on the right. `Picker(label, …)` on its
+    /// own fills the card's width, which made a two-option setting look like
+    /// the loudest thing on the screen.
+    private func choiceRow<V: Hashable, C: View>(_ label: String,
+                                                 selection: Binding<V>,
+                                                 @ViewBuilder content: () -> C) -> some View {
+        HStack(spacing: Theme.Space.md) {
+            Text(label)
+            Spacer(minLength: Theme.Space.sm)
+            Picker("", selection: selection) { content() }
+                .pickerStyle(.menu)
+                .labelsHidden()
+        }
+        .frame(minHeight: 36)
     }
 
     private func manageRow(_ label: String, _ symbol: String, _ dest: MenuDestination) -> some View {
@@ -280,7 +297,7 @@ struct SettingsView: View {
 
     var privatsphaereSection: some View {
         ThemeSection(title: L10n.t("settings.privacy", appLang), note: L10n.t("settings.private_visibility.desc", appLang)) {
-            Picker(L10n.t("settings.private_visibility", appLang), selection: $privateVisibility) {
+            choiceRow(L10n.t("settings.private_visibility", appLang), selection: $privateVisibility) {
                 Text(L10n.t("settings.private.busy", appLang)).tag("busy")
                 Text(L10n.t("settings.private.hidden", appLang)).tag("hidden")
             }
@@ -295,7 +312,7 @@ struct SettingsView: View {
 
     var geteilterKalenderSection: some View {
         ThemeSection(title: L10n.t("settings.calendars", appLang), note: L10n.t("settings.group_visible.desc", appLang)) {
-            Picker(L10n.t("settings.group_visible", appLang), selection: $groupVisibleId) {
+            choiceRow(L10n.t("settings.group_visible", appLang), selection: $groupVisibleId) {
                 Text(L10n.t("group.visible.none", appLang)).tag(0)
                 ForEach(ownLocalCals) { cal in
                     Text(cal.name).tag(cal.id)
@@ -504,18 +521,18 @@ struct SettingsView: View {
 
     var geraetSection: some View {
         ThemeSection(title: L10n.t("settings.device", appLang), note: L10n.t("settings.device.footer", appLang)) {
-            Picker(L10n.t("settings.language", appLang), selection: $appLang) {
+            choiceRow(L10n.t("settings.language", appLang), selection: $appLang) {
                 Text(L10n.t("lang.system",  appLang)).tag("system")
                 Text(L10n.t("lang.german",  appLang)).tag("de")
                 Text(L10n.t("lang.english", appLang)).tag("en")
             }
-            Picker(L10n.t("settings.textcontrast", appLang), selection: $textContrast) {
+            choiceRow(L10n.t("settings.textcontrast", appLang), selection: $textContrast) {
                 Text(L10n.t("settings.contrast.dark",   appLang)).tag(1)
                 Text(L10n.t("settings.contrast.medium", appLang)).tag(2)
                 Text(L10n.t("settings.contrast.bright", appLang)).tag(3)
                 Text(L10n.t("settings.contrast.max",    appLang)).tag(4)
             }
-            Picker(L10n.t("settings.linecontrast", appLang), selection: $lineContrast) {
+            choiceRow(L10n.t("settings.linecontrast", appLang), selection: $lineContrast) {
                 Text(L10n.t("settings.linecontrast.barely", appLang)).tag(1)
                 Text(L10n.t("settings.linecontrast.subtle", appLang)).tag(2)
                 Text(L10n.t("settings.linecontrast.normal", appLang)).tag(3)
@@ -535,6 +552,8 @@ struct SettingsView: View {
                     .accessibilityLabel(L10n.t("settings.surface.auto", appLang))
             }
             Toggle(L10n.t("settings.hide_menu_button", appLang), isOn: $hideMenuButton)
+            // Only the sidebar has one, so this does nothing on a phone.
+            Toggle(L10n.t("settings.mini_month", appLang), isOn: $showMiniMonth)
                 .tint(themeColor(primaryHex, Theme.dark.accent))
         }
     }

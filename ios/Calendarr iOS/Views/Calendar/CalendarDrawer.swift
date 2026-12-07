@@ -36,6 +36,7 @@ struct CalendarDrawer: View {
     @AppStorage("lineColor")       private var lineHex = ""
     @AppStorage("primaryColor")    private var primaryHex = ""
     @AppStorage("textContrast")    private var textContrast = 3
+    @AppStorage("showMiniMonth")   private var showMiniMonth = true
 
     private var textColor: Color { themeColor(textHex, Theme.dark.text) }
     private var mutedColor: Color { textColor.opacity(secondaryTextOpacity(textContrast)) }
@@ -45,7 +46,7 @@ struct CalendarDrawer: View {
     var body: some View {
         List {
             brandRow
-            if isSidebar {
+            if isSidebar && showMiniMonth {
                 MiniMonthView(store: store)
                     .padding(.vertical, Theme.Space.sm)
                     .drawerRow()

@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// The small month grid in the sidebar, as the "Prototyp – Web" artboard draws
-/// it: month name with prev/next, weekday initials, six rows of days. The week
-/// the calendar is showing is tinted, today is filled, days outside the month
-/// are dimmed. Tapping a day moves the calendar there.
+/// it: month name with prev/next, weekday initials, six rows of days. What the
+/// calendar beside it is showing is tinted, today is filled, days outside the
+/// month are dimmed. Tapping a day moves the calendar there.
 ///
 /// No event dots: the prototype has none, and the grid is 28pt a cell — a dot
 /// per calendar would not survive at that size.
@@ -99,10 +99,22 @@ struct MiniMonthView: View {
         .accessibilityLabel(L10n.t(key, appLang))
     }
 
+    /// What the calendar beside the grid actually has on screen. A week view
+    /// marks its week and a day view its day; a month, a quarter or the agenda
+    /// mark nothing — tinting one week while a whole month is on screen says
+    /// something that is not true.
+    private func isShown(_ day: Date) -> Bool {
+        switch store.viewType {
+        case .day:  return cal.isDate(day, inSameDayAs: store.currentDate)
+        case .week: return cal.isDate(day, equalTo: store.currentDate, toGranularity: .weekOfYear)
+        default:    return false
+        }
+    }
+
     private func dayCell(_ day: Date) -> some View {
         let isToday = cal.isDateInToday(day)
         let inMonth = cal.isDate(day, equalTo: monthStart, toGranularity: .month)
-        let inShownWeek = cal.isDate(day, equalTo: store.currentDate, toGranularity: .weekOfYear)
+        let inShownWeek = isShown(day)
         return Button {
             store.currentDate = day
             store.visibleMonth = day
