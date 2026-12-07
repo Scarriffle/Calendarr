@@ -26,22 +26,22 @@ struct TodayWidgetView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(WidgetL10n.t("widget.today", lang))
-                    .font(.caption.weight(.bold))
+                    .font(WidgetTheme.font(12, .bold, relativeTo: .caption))
                     .foregroundStyle(primary)
                 Spacer()
                 Text(headerDate)
-                    .font(.caption2)
+                    .font(WidgetTheme.font(11, .regular, relativeTo: .caption2))
                     .foregroundStyle(.secondary)
             }
 
             if snapshot == nil {
                 Text(WidgetL10n.t("widget.no_data", lang))
-                    .font(.caption)
+                    .font(WidgetTheme.font(12, .regular, relativeTo: .caption))
                     .foregroundStyle(.secondary)
             } else if todayEvents.isEmpty {
                 Spacer()
                 Text(WidgetL10n.t("widget.no_events", lang))
-                    .font(.caption)
+                    .font(WidgetTheme.font(12, .regular, relativeTo: .caption))
                     .foregroundStyle(.secondary)
                 Spacer()
             } else {
@@ -50,7 +50,7 @@ struct TodayWidgetView: View {
                 }
                 if todayEvents.count > 3 {
                     Text(String(format: WidgetL10n.t("widget.more", lang), todayEvents.count - 3))
-                        .font(.caption2)
+                        .font(WidgetTheme.font(11, .regular, relativeTo: .caption2))
                         .foregroundStyle(accent)
                 }
                 Spacer(minLength: 0)
@@ -72,10 +72,10 @@ struct TodayWidgetView: View {
                 .frame(width: 3)
             VStack(alignment: .leading, spacing: 1) {
                 Text(ev.title)
-                    .font(.caption.weight(.medium))
+                    .font(WidgetTheme.font(12, .medium, relativeTo: .caption))
                     .lineLimit(1)
                 Text(WidgetTime.range(ev, lang: lang))
-                    .font(.caption2)
+                    .font(WidgetTheme.font(11, .regular, relativeTo: .caption2))
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)

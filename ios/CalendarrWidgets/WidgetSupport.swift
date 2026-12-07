@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // Local copy of the Color(hex:) initializer, since the widget extension
 // is a separate target and cannot import the main app's Color extension.
@@ -15,6 +16,103 @@ extension Color {
             (r, g, b) = (0, 0, 0)
         }
         self.init(red: Double(r) / 255, green: Double(g) / 255, blue: Double(b) / 255)
+    }
+}
+
+/// The redesign's look inside the widget extension. A separate target cannot
+/// import the app's `Theme`, so the few pieces the widgets need live here:
+/// Manrope, the readable-text pick and the event tile's tint. Values must match
+/// `Theme` in the app and `design-tokens.json`.
+enum WidgetTheme {
+    /// How much of the event colour is mixed over the background, as in the
+    /// tokens (dark 0.22, light 0.16). The snapshot carries no mode, so the
+    /// background's own brightness decides.
+    static func eventTint(background hex: String) -> Double {
+        luminance(hex) > 0.5 ? 0.16 : 0.22
+    }
+
+    /// Event tile fill: a tint of the event colour over the app background,
+    /// the same mix the app and the web make.
+    static func eventFill(_ event: String, over background: String) -> Color {
+        Color(widgetHex: event)
+            .mix(with: Color(widgetHex: background), by: 1 - eventTint(background: background), in: .device)
+    }
+
+    /// Dark or white text on a filled swatch, by WCAG contrast — the same pick
+    /// `Theme.onColor` and the web's `utils.js` make.
+    static func onColor(_ hex: String) -> String {
+        contrastRatio("#111111", hex) > contrastRatio("#FFFFFF", hex) ? "#111111" : "#FFFFFF"
+    }
+
+    /// Same pick, for the views that pass a `Color` around instead of a hex.
+    static func onColor(_ color: Color) -> Color {
+        let ui = UIColor(color)
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        ui.getRed(&r, green: &g, blue: &b, alpha: &a)
+        let l = luminance(Double(r), Double(g), Double(b))
+        // #111111 against white: whichever side has more contrast wins.
+        return contrast(l, luminance(of: "#111111")) > contrast(l, 1.0)
+            ? Color(widgetHex: "#111111") : .white
+    }
+
+    private static func contrastRatio(_ a: String, _ b: String) -> Double {
+        contrast(luminance(of: a), luminance(of: b))
+    }
+
+    private static func contrast(_ a: Double, _ b: Double) -> Double {
+        (max(a, b) + 0.05) / (min(a, b) + 0.05)
+    }
+
+    private static func luminance(_ hex: String) -> Double { luminance(of: hex) }
+
+    private static func luminance(of hex: String) -> Double {
+        let t = hex.hasPrefix("#") ? String(hex.dropFirst()) : hex
+        guard t.count == 6, let v = UInt32(t, radix: 16) else { return 0 }
+        return luminance(Double((v >> 16) & 0xFF) / 255,
+                         Double((v >> 8) & 0xFF) / 255,
+                         Double(v & 0xFF) / 255)
+    }
+
+    private static func luminance(_ r: Double, _ g: Double, _ b: Double) -> Double {
+        let f = { (c: Double) -> Double in
+            c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+    }
+
+    /// Manrope, registered through this extension's own `UIAppFonts`. Falls
+    /// back to the system font and says so once, rather than looking wrong in
+    /// silence.
+    static let hasManrope: Bool = {
+        let present = UIFont(name: "Manrope-Regular", size: 12) != nil
+        if !present {
+            print("[WidgetTheme] Manrope is not in the widget bundle — falling back to the system font.")
+        }
+        return present
+    }()
+
+    /// Fixed size, as the widgets' tight grids need. `relativeTo` is for the
+    /// labels that used a semantic font and scaled with Dynamic Type: keeping
+    /// that is the point of the parameter.
+    static func font(_ size: CGFloat, _ weight: Font.Weight = .regular,
+                     relativeTo style: Font.TextStyle? = nil) -> Font {
+        guard hasManrope else {
+            guard let style else { return .system(size: size, weight: weight) }
+            return .system(style, design: .default).weight(weight)
+        }
+        let name = postScriptName(for: weight)
+        guard let style else { return .custom(name, size: size) }
+        return .custom(name, size: size, relativeTo: style).weight(weight)
+    }
+
+    private static func postScriptName(for weight: Font.Weight) -> String {
+        switch weight {
+        case .medium:        return "Manrope-Medium"
+        case .semibold:      return "Manrope-SemiBold"
+        case .bold:          return "Manrope-Bold"
+        case .heavy, .black: return "Manrope-ExtraBold"
+        default:             return "Manrope-Regular"
+        }
     }
 }
 

@@ -49,11 +49,11 @@ struct LockScreenWidgetView: View {
             AccessoryWidgetBackground()
             VStack(spacing: 0) {
                 Text("\(cal.component(.day, from: entry.date))")
-                    .font(.system(size: 22, weight: .bold))
+                    .font(WidgetTheme.font(22, .bold))
                     .minimumScaleFactor(0.7)
                     .widgetAccentable()
                 Text(monthAbbrev)
-                    .font(.system(size: 8, weight: .semibold))
+                    .font(WidgetTheme.font(8, .semibold))
             }
         }
     }
@@ -66,22 +66,22 @@ struct LockScreenWidgetView: View {
                 Text(ev.isAllDay
                      ? WidgetL10n.t("widget.allday", lang)
                      : timeFmt.string(from: ev.start))
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(WidgetTheme.font(11, .semibold))
                     .widgetAccentable()
                 Text(ev.title)
-                    .font(.system(size: 14, weight: .bold))
+                    .font(WidgetTheme.font(14, .bold))
                     .lineLimit(1)
                 if !ev.location.isEmpty {
                     Text(ev.location)
-                        .font(.system(size: 11))
+                        .font(WidgetTheme.font(11))
                         .lineLimit(1)
                 }
             } else {
                 Image(systemName: "calendar")
-                    .font(.system(size: 13))
+                    .font(WidgetTheme.font(13))
                     .widgetAccentable()
                 Text(WidgetL10n.t("widget.no_events", lang))
-                    .font(.system(size: 13))
+                    .font(WidgetTheme.font(13))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -138,10 +138,10 @@ struct LockScreenCountWidgetView: View {
             AccessoryWidgetBackground()
             VStack(spacing: 1) {
                 Image(systemName: "calendar")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(WidgetTheme.font(10, .semibold))
                     .widgetAccentable()
                 Text("\(todayEvents.count)")
-                    .font(.system(size: 22, weight: .bold))
+                    .font(WidgetTheme.font(22, .bold))
                     .minimumScaleFactor(0.7)
                     .widgetAccentable()
             }
@@ -153,24 +153,24 @@ struct LockScreenCountWidgetView: View {
         return VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 4) {
                 Text(WidgetL10n.t("widget.today", lang).uppercased())
-                    .font(.system(size: 9, weight: .bold))
+                    .font(WidgetTheme.font(9, .bold))
                     .widgetAccentable()
                 Text("· \(countLabel)")
-                    .font(.system(size: 9))
+                    .font(WidgetTheme.font(9))
             }
             if todayEvents.isEmpty {
                 Text(WidgetL10n.t("widget.no_events", lang))
-                    .font(.system(size: 12))
+                    .font(WidgetTheme.font(12))
                     .foregroundStyle(.secondary)
             } else {
                 ForEach(todayEvents.prefix(2)) { ev in
                     HStack(spacing: 4) {
                         Text(ev.isAllDay ? "·" : timeFmt.string(from: ev.start))
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(WidgetTheme.font(10, .semibold))
                             .widgetAccentable()
                             .frame(width: 32, alignment: .leading)
                         Text(ev.title)
-                            .font(.system(size: 11, weight: .medium))
+                            .font(WidgetTheme.font(11, .medium))
                             .lineLimit(1)
                     }
                 }
@@ -238,13 +238,13 @@ struct LockScreenCountdownWidgetView: View {
             AccessoryWidgetBackground()
             VStack(spacing: 1) {
                 Text(countdownText)
-                    .font(.system(size: 13, weight: .bold))
+                    .font(WidgetTheme.font(13, .bold))
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
                     .widgetAccentable()
                 if let ev = nextEvent, !ev.isAllDay {
                     Text(timeFmt.string(from: ev.start))
-                        .font(.system(size: 8))
+                        .font(WidgetTheme.font(8))
                         .lineLimit(1)
                 }
             }
@@ -256,23 +256,23 @@ struct LockScreenCountdownWidgetView: View {
         VStack(alignment: .leading, spacing: 2) {
             if let ev = nextEvent {
                 Text(countdownText)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(WidgetTheme.font(11, .semibold))
                     .widgetAccentable()
                 Text(ev.title)
-                    .font(.system(size: 14, weight: .bold))
+                    .font(WidgetTheme.font(14, .bold))
                     .lineLimit(1)
                 let timeStr = ev.isAllDay
                     ? WidgetL10n.t("widget.allday", lang)
                     : "\(timeFmt.string(from: ev.start)) – \(timeFmt.string(from: ev.end))"
                 Text(timeStr)
-                    .font(.system(size: 11))
+                    .font(WidgetTheme.font(11))
                     .lineLimit(1)
             } else {
                 Image(systemName: "timer")
-                    .font(.system(size: 13))
+                    .font(WidgetTheme.font(13))
                     .widgetAccentable()
                 Text(WidgetL10n.t("widget.no_events", lang))
-                    .font(.system(size: 13))
+                    .font(WidgetTheme.font(13))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

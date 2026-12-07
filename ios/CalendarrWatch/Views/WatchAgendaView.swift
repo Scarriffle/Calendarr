@@ -65,7 +65,7 @@ struct WatchAgendaView: View {
                             Text(error).foregroundStyle(.orange)
                         }
                     }
-                    .font(.system(size: 10))
+                    .font(WatchTheme.font(10))
                     .foregroundStyle(.tertiary)
                 }
             }

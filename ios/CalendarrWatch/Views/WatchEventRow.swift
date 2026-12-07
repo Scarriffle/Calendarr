@@ -13,10 +13,10 @@ struct WatchEventRow: View {
                 .frame(width: 3)
             VStack(alignment: .leading, spacing: 1) {
                 Text(WatchEventFormat.timeRange(event, language: language))
-                    .font(.system(size: 11))
+                    .font(WatchTheme.font(11))
                     .foregroundStyle(.secondary)
                 Text(event.title)
-                    .font(.system(size: 14))
+                    .font(WatchTheme.font(14))
                     .lineLimit(2)
             }
             Spacer(minLength: 0)

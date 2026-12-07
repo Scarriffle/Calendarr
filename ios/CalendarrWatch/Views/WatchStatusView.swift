@@ -11,10 +11,10 @@ struct WatchStatusView: View {
     var body: some View {
         VStack(spacing: 8) {
             Image(systemName: symbol)
-                .font(.system(size: 22))
+                .font(WatchTheme.font(22))
                 .foregroundStyle(.secondary)
             Text(message)
-                .font(.footnote)
+                .font(WatchTheme.font(12, .regular, relativeTo: .footnote))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
         }

@@ -52,7 +52,7 @@ struct NowNextWidgetView: View {
             }
         } else {
             Text(WidgetL10n.t("widget.no_data", lang))
-                .font(.caption)
+                .font(WidgetTheme.font(12, .regular, relativeTo: .caption))
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -75,11 +75,11 @@ struct NowNextWidgetView: View {
             HStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(ev?.title ?? WidgetL10n.t("widget.no_events", lang))
-                        .font(.system(size: 13, weight: .bold))
+                        .font(WidgetTheme.font(13, .bold))
                         .foregroundStyle(.white)
                         .lineLimit(1)
                     Text(ev.map { timeRange($0) } ?? "")
-                        .font(.system(size: 10))
+                        .font(WidgetTheme.font(10))
                         .foregroundStyle(.white.opacity(0.85))
                 }
                 .padding(.leading, 10)
@@ -87,7 +87,7 @@ struct NowNextWidgetView: View {
                 Spacer()
                 if ev != nil {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(WidgetTheme.font(12, .semibold))
                         .foregroundStyle(.white.opacity(0.7))
                         .padding(.trailing, 12)
                 }
@@ -104,12 +104,12 @@ struct NowNextWidgetView: View {
             // Left: day name + large number
             VStack(alignment: .leading, spacing: 0) {
                 Text(dayOfWeekFmt.string(from: entry.date).uppercased())
-                    .font(.system(size: 8, weight: .bold))
+                    .font(WidgetTheme.font(8, .bold))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 Text("\(cal.component(.day, from: entry.date))")
-                    .font(.system(size: 30, weight: .light))
+                    .font(WidgetTheme.font(30, .light))
             }
             .frame(width: 50, alignment: .leading)
 
@@ -122,7 +122,7 @@ struct NowNextWidgetView: View {
                 let shown = remainingEvents.prefix(2)
                 if shown.isEmpty {
                     Text(WidgetL10n.t("widget.no_events", lang))
-                        .font(.system(size: 10))
+                        .font(WidgetTheme.font(10))
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(shown) { ev in
@@ -133,10 +133,10 @@ struct NowNextWidgetView: View {
                                 .padding(.top, 1)
                             VStack(alignment: .leading, spacing: 0) {
                                 Text(ev.title)
-                                    .font(.system(size: 11, weight: .semibold))
+                                    .font(WidgetTheme.font(11, .semibold))
                                     .lineLimit(1)
                                 Text(timeRange(ev))
-                                    .font(.system(size: 9))
+                                    .font(WidgetTheme.font(9))
                                     .foregroundStyle(.secondary)
                             }
                         }
@@ -150,7 +150,7 @@ struct NowNextWidgetView: View {
             // +N badge
             if remainingEvents.count > 2 {
                 Text("+\(remainingEvents.count - 2)")
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(WidgetTheme.font(9, .semibold))
                     .padding(.horizontal, 5)
                     .padding(.vertical, 2)
                     .background(.secondary.opacity(0.18), in: Capsule())

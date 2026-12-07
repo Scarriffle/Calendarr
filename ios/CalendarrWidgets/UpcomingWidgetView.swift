@@ -69,17 +69,17 @@ struct UpcomingWidgetView: View {
         let accent  = Color(widgetHex: snapshot?.accentColorHex ?? "#ea4335")
         VStack(alignment: .leading, spacing: 2) {
             Text(WidgetL10n.t("widget.upcoming", lang))
-                .font(.caption.weight(.bold))
+                .font(WidgetTheme.font(12, .bold, relativeTo: .caption))
                 .foregroundStyle(primary)
                 .padding(.bottom, 2)
             if snapshot == nil {
                 Text(WidgetL10n.t("widget.no_data", lang))
-                    .font(.caption)
+                    .font(WidgetTheme.font(12, .regular, relativeTo: .caption))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if groupedWithLimits.isEmpty {
                 Text(WidgetL10n.t("widget.no_events", lang))
-                    .font(.caption)
+                    .font(WidgetTheme.font(12, .regular, relativeTo: .caption))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -103,7 +103,7 @@ struct UpcomingWidgetView: View {
         let cal = Calendar.current
         let isToday = cal.isDateInToday(d)
         return Text(dayFmt.string(from: d))
-            .font(.system(size: 11, weight: .semibold))
+            .font(WidgetTheme.font(11, .semibold))
             .foregroundStyle(isToday ? accent : .secondary)
             .frame(height: dayHeaderHeight, alignment: .bottomLeading)
             .padding(.top, 1)
@@ -115,11 +115,11 @@ struct UpcomingWidgetView: View {
                 .fill(Color(widgetHex: ev.colorHex))
                 .frame(width: 2.5)
             Text(ev.isAllDay ? WidgetL10n.t("widget.allday", lang) : timeFmt.string(from: ev.start))
-                .font(.system(size: 10))
+                .font(WidgetTheme.font(10))
                 .foregroundStyle(.secondary)
                 .frame(width: 38, alignment: .leading)
             Text(ev.title)
-                .font(.system(size: 10, weight: .medium))
+                .font(WidgetTheme.font(10, .medium))
                 .lineLimit(1)
             Spacer(minLength: 0)
         }
@@ -128,7 +128,7 @@ struct UpcomingWidgetView: View {
     
     private func moreRow(count: Int, accent: Color) -> some View {
         Text(String(format: WidgetL10n.t("widget.more", lang), count))
-            .font(.system(size: 9, weight: .semibold))
+            .font(WidgetTheme.font(9, .semibold))
             .foregroundStyle(accent)
             .frame(height: rowHeight)
     }

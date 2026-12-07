@@ -43,10 +43,10 @@ struct TwoWeeksWidgetView: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(monthHeader.split(separator: " ").first.map(String.init) ?? "")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(WidgetTheme.font(9, .bold))
                         .foregroundStyle(primary)
                     Text(monthHeader.split(separator: " ").dropFirst().joined(separator: " "))
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(WidgetTheme.font(9, .semibold))
                 }
                 weekdayRow(accent: accent)
                 GeometryReader { geo in
@@ -81,7 +81,7 @@ struct TwoWeeksWidgetView: View {
             }
         } else {
             Text(WidgetL10n.t("widget.no_data", lang))
-                .font(.caption)
+                .font(WidgetTheme.font(12, .regular, relativeTo: .caption))
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -91,7 +91,7 @@ struct TwoWeeksWidgetView: View {
         HStack(spacing: 0) {
             ForEach(weekdayHeaders, id: \.self) { h in
                 Text(h)
-                    .font(.system(size: 7, weight: .bold))
+                    .font(WidgetTheme.font(7, .bold))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
             }
@@ -106,15 +106,15 @@ struct TwoWeeksWidgetView: View {
         let evs = WidgetHelpers.events(for: day, in: snapshot)
         return VStack(alignment: .center, spacing: 0.5) {
             Text("\(cal.component(.day, from: day))")
-                .font(.system(size: 8.5, weight: isToday ? .bold : .semibold))
-                .foregroundStyle(isToday ? Color.white : Color.primary)
+                .font(WidgetTheme.font(8.5, isToday ? .bold : .semibold))
+                .foregroundStyle(isToday ? WidgetTheme.onColor(primary) : Color.primary)
                 .frame(width: 12, height: 12)
                 .background(isToday ? primary : Color.clear)
                 .clipShape(Circle())
             // Up to 2 mini event-title pills (the cell has room for titles).
             ForEach(evs.prefix(2)) { ev in
                 Text(ev.title)
-                    .font(.system(size: 6, weight: .medium))
+                    .font(WidgetTheme.font(6, .medium))
                     .lineLimit(1)
                     .foregroundStyle(.white)
                     .padding(.horizontal, 1.5)
@@ -124,7 +124,7 @@ struct TwoWeeksWidgetView: View {
             }
             if evs.count > 2 {
                 Text("+\(evs.count - 2)")
-                    .font(.system(size: 6))
+                    .font(WidgetTheme.font(6))
                     .foregroundStyle(accent)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }

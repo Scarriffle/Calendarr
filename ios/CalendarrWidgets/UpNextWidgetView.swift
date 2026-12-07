@@ -69,7 +69,7 @@ struct UpNextWidgetView: View {
             }
         } else {
             Text(WidgetL10n.t("widget.no_data", lang))
-                .font(.caption)
+                .font(WidgetTheme.font(12, .regular, relativeTo: .caption))
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -79,23 +79,23 @@ struct UpNextWidgetView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("\(cal.component(.day, from: entry.date))")
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(Color.white)
+                    .font(WidgetTheme.font(17, .bold))
+                    .foregroundStyle(WidgetTheme.onColor(primary))
                     .frame(width: 26, height: 26)
                     .background(primary)
                     .clipShape(RoundedRectangle(cornerRadius: 5))
                 VStack(alignment: .leading, spacing: 0) {
                     Text(weekdayFmt.string(from: entry.date).uppercased() + ".")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(WidgetTheme.font(11, .bold))
                         .foregroundStyle(accent)
                     Text(monthNameFmt.string(from: entry.date))
-                        .font(.system(size: 11, weight: .medium))
+                        .font(WidgetTheme.font(11, .medium))
                         .foregroundStyle(.secondary)
                 }
             }
             if todayEvents.isEmpty {
                 Text(WidgetL10n.t("widget.no_events", lang))
-                    .font(.system(size: 10))
+                    .font(WidgetTheme.font(10))
                     .foregroundStyle(.secondary)
             } else {
                 ForEach(todayEvents.prefix(3)) { ev in
@@ -106,10 +106,10 @@ struct UpNextWidgetView: View {
                             .padding(.top, 4)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(ev.title)
-                                .font(.system(size: 10, weight: .semibold))
+                                .font(WidgetTheme.font(10, .semibold))
                                 .lineLimit(1)
                             Text(WidgetTime.range(ev, lang: lang))
-                                .font(.system(size: 9))
+                                .font(WidgetTheme.font(9))
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -124,7 +124,7 @@ struct UpNextWidgetView: View {
             HStack(spacing: 0) {
                 ForEach(weekdayHeaders, id: \.self) { h in
                     Text(h)
-                        .font(.system(size: 8, weight: .bold))
+                        .font(WidgetTheme.font(8, .bold))
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity)
                 }
@@ -162,9 +162,9 @@ struct UpNextWidgetView: View {
                     .fill(accent.opacity(0.20))
             }
             Text("\(cal.component(.day, from: day))")
-                .font(.system(size: 9, weight: isToday ? .bold : .medium))
+                .font(WidgetTheme.font(9, isToday ? .bold : .medium))
                 .foregroundStyle(
-                    isToday ? Color.white :
+                    isToday ? WidgetTheme.onColor(primary) :
                     inMonth ? Color.primary : Color.secondary.opacity(0.4)
                 )
         }

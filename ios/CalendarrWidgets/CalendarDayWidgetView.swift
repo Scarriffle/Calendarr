@@ -51,7 +51,7 @@ struct CalendarDayWidgetView: View {
             }
         } else {
             Text(WidgetL10n.t("widget.no_data", lang))
-                .font(.caption)
+                .font(WidgetTheme.font(12, .regular, relativeTo: .caption))
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -62,16 +62,16 @@ struct CalendarDayWidgetView: View {
     private func header(primary: Color) -> some View {
         HStack(alignment: .top, spacing: 6) {
             Text("\(cal.component(.day, from: entry.date))")
-                .font(.system(size: 30, weight: .bold))
+                .font(WidgetTheme.font(30, .bold))
                 .foregroundStyle(primary)
                 .frame(width: 40, alignment: .leading)
                 .minimumScaleFactor(0.7)
             VStack(alignment: .leading, spacing: 1) {
                 Text(monthFmt.string(from: entry.date).uppercased())
-                    .font(.system(size: 11, weight: .bold))
+                    .font(WidgetTheme.font(11, .bold))
                     .foregroundStyle(primary)
                 Text("\(WidgetL10n.t("widget.today", lang)), \(weekdayFmt.string(from: entry.date))")
-                    .font(.system(size: 10))
+                    .font(WidgetTheme.font(10))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -90,7 +90,7 @@ struct CalendarDayWidgetView: View {
                 let hasEvs  = !WidgetHelpers.events(for: day, in: snapshot).isEmpty
                 VStack(spacing: 2) {
                     Text(shortDay(day))
-                        .font(.system(size: 8, weight: .bold))
+                        .font(WidgetTheme.font(8, .bold))
                         .foregroundStyle(isToday ? accent : .secondary)
                     ZStack {
                         if isToday {
@@ -99,8 +99,8 @@ struct CalendarDayWidgetView: View {
                             Circle().fill(accent.opacity(0.18))
                         }
                         Text("\(cal.component(.day, from: day))")
-                            .font(.system(size: 11, weight: isToday ? .bold : .medium))
-                            .foregroundStyle(isToday ? .white : .primary)
+                            .font(WidgetTheme.font(11, isToday ? .bold : .medium))
+                            .foregroundStyle(isToday ? WidgetTheme.onColor(primary) : .primary)
                     }
                     .frame(width: 22, height: 22)
                 }
@@ -122,7 +122,7 @@ struct CalendarDayWidgetView: View {
     private func eventList(accent: Color) -> some View {
         if upcomingEvents.isEmpty {
             Text(WidgetL10n.t("widget.no_events", lang))
-                .font(.system(size: 11))
+                .font(WidgetTheme.font(11))
                 .foregroundStyle(.secondary)
             Spacer(minLength: 0)
         } else {
@@ -134,12 +134,12 @@ struct CalendarDayWidgetView: View {
                             .frame(width: 3, height: 22)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(ev.title)
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(WidgetTheme.font(11, .semibold))
                                 .lineLimit(1)
                             Text(ev.isAllDay
                                  ? WidgetL10n.t("widget.allday", lang)
                                  : "\(timeFmt.string(from: ev.start)) – \(timeFmt.string(from: ev.end))")
-                                .font(.system(size: 9))
+                                .font(WidgetTheme.font(9))
                                 .foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 0)

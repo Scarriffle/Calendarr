@@ -51,7 +51,7 @@ struct TwoMonthWidgetView: View {
             }
         } else {
             Text(WidgetL10n.t("widget.no_data", lang))
-                .font(.caption)
+                .font(WidgetTheme.font(12, .regular, relativeTo: .caption))
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -74,18 +74,18 @@ struct TwoMonthWidgetView: View {
         return VStack(alignment: .leading, spacing: 1) {
             // Month name
             Text(name)
-                .font(.system(size: 9, weight: .bold))
+                .font(WidgetTheme.font(9, .bold))
                 .foregroundStyle(primary)
 
             // Column headers: KW + 7 weekdays
             HStack(spacing: 0) {
                 Text(wn)
-                    .font(.system(size: 6, weight: .bold))
+                    .font(WidgetTheme.font(6, .bold))
                     .foregroundStyle(.secondary)
                     .frame(width: 14, alignment: .center)
                 ForEach(weekdayHeaders, id: \.self) { h in
                     Text(h)
-                        .font(.system(size: 6.5, weight: .bold))
+                        .font(WidgetTheme.font(6.5, .bold))
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity)
                 }
@@ -101,7 +101,7 @@ struct TwoMonthWidgetView: View {
                 if inMonth {
                     HStack(spacing: 0) {
                         Text("\(weekNum)")
-                            .font(.system(size: 6))
+                            .font(WidgetTheme.font(6))
                             .foregroundStyle(.secondary.opacity(0.6))
                             .frame(width: 14, alignment: .center)
                         ForEach(0..<7, id: \.self) { col in
@@ -137,9 +137,9 @@ struct TwoMonthWidgetView: View {
             ZStack {
                 if isToday { Circle().fill(primary) }
                 Text("\(cal.component(.day, from: day))")
-                    .font(.system(size: 7.5, weight: isToday ? .bold : .medium))
+                    .font(WidgetTheme.font(7.5, isToday ? .bold : .medium))
                     .foregroundStyle(
-                        isToday ? .white :
+                        isToday ? WidgetTheme.onColor(primary) :
                         !inMonth ? Color.secondary.opacity(0.3) :
                         isWeekend ? Color.primary.opacity(0.5) :
                         Color.primary

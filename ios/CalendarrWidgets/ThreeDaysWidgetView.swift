@@ -46,10 +46,10 @@ struct ThreeDaysWidgetView: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(monthHeader.split(separator: " ").first.map(String.init) ?? "")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(WidgetTheme.font(11, .bold))
                         .foregroundStyle(primary)
                     Text(monthHeader.split(separator: " ").dropFirst().joined(separator: " "))
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(WidgetTheme.font(11, .semibold))
                 }
                 HStack(spacing: 0) {
                     ForEach(Array(days.enumerated()), id: \.offset) { idx, day in
@@ -67,7 +67,7 @@ struct ThreeDaysWidgetView: View {
             }
         } else {
             Text(WidgetL10n.t("widget.no_data", lang))
-                .font(.caption)
+                .font(WidgetTheme.font(12, .regular, relativeTo: .caption))
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -79,12 +79,12 @@ struct ThreeDaysWidgetView: View {
         return VStack(alignment: .leading, spacing: 2) {
             HStack {
                 Text(weekdayFmt.string(from: day).uppercased() + ".")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(WidgetTheme.font(9, .bold))
                     .foregroundStyle(isToday ? accent : .secondary)
                 Spacer()
                 Text("\(cal.component(.day, from: day))")
-                    .font(.system(size: 11, weight: isToday ? .bold : .semibold))
-                    .foregroundStyle(isToday ? Color.white : Color.primary)
+                    .font(WidgetTheme.font(11, isToday ? .bold : .semibold))
+                    .foregroundStyle(isToday ? WidgetTheme.onColor(primary) : Color.primary)
                     .frame(width: 17, height: 17)
                     .background(isToday ? primary : Color.clear)
                     .clipShape(Circle())
@@ -92,7 +92,7 @@ struct ThreeDaysWidgetView: View {
             .padding(.horizontal, 3)
             if evs.isEmpty {
                 Text(WidgetL10n.t("widget.no_events", lang))
-                    .font(.system(size: 9))
+                    .font(WidgetTheme.font(9))
                     .foregroundStyle(.tertiary)
                     .padding(.horizontal, 3)
             } else {
@@ -101,7 +101,7 @@ struct ThreeDaysWidgetView: View {
                 }
                 if evs.count > 4 {
                     Text("+\(evs.count - 4)")
-                        .font(.system(size: 8))
+                        .font(WidgetTheme.font(8))
                         .foregroundStyle(accent)
                         .padding(.leading, 3)
                 }
@@ -117,12 +117,12 @@ struct ThreeDaysWidgetView: View {
                     .fill(Color(widgetHex: ev.colorHex))
                     .frame(width: 2)
                 Text(ev.title)
-                    .font(.system(size: 9, weight: .medium))
+                    .font(WidgetTheme.font(9, .medium))
                     .lineLimit(1)
                 Spacer(minLength: 0)
             }
             Text(WidgetTime.range(ev, lang: lang))
-                .font(.system(size: 8))
+                .font(WidgetTheme.font(8))
                 .foregroundStyle(.secondary)
                 .padding(.leading, 5)
         }

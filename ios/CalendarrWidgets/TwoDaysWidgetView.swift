@@ -42,7 +42,7 @@ struct TwoDaysWidgetView: View {
             }
         } else {
             Text(WidgetL10n.t("widget.no_data", lang))
-                .font(.caption)
+                .font(WidgetTheme.font(12, .regular, relativeTo: .caption))
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -58,15 +58,15 @@ struct TwoDaysWidgetView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(title)
-                    .font(.caption.weight(.bold))
+                    .font(WidgetTheme.font(12, .bold, relativeTo: .caption))
                     .foregroundStyle(isToday ? primary : accent)
                 Text(shortDate(day))
-                    .font(.caption2)
+                    .font(WidgetTheme.font(11, .regular, relativeTo: .caption2))
                     .foregroundStyle(.tertiary)
             }
             if events.isEmpty {
                 Text(WidgetL10n.t("widget.no_events", lang))
-                    .font(.caption2)
+                    .font(WidgetTheme.font(11, .regular, relativeTo: .caption2))
                     .foregroundStyle(.secondary)
             } else {
                 ForEach(events.prefix(4)) { ev in
@@ -74,7 +74,7 @@ struct TwoDaysWidgetView: View {
                 }
                 if events.count > 4 {
                     Text(String(format: WidgetL10n.t("widget.more", lang), events.count - 4))
-                        .font(.system(size: 9))
+                        .font(WidgetTheme.font(9))
                         .foregroundStyle(accent)
                 }
             }
@@ -90,10 +90,10 @@ struct TwoDaysWidgetView: View {
                 .frame(width: 2)
             VStack(alignment: .leading, spacing: 0) {
                 Text(ev.title)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(WidgetTheme.font(11, .medium))
                     .lineLimit(1)
                 Text(WidgetTime.range(ev, lang: lang))
-                    .font(.system(size: 9))
+                    .font(WidgetTheme.font(9))
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)

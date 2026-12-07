@@ -43,10 +43,10 @@ struct ThisWeekWidgetView: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(monthHeader.split(separator: " ").first.map(String.init) ?? "")
-                        .font(.system(size: 10, weight: .bold))
+                        .font(WidgetTheme.font(10, .bold))
                         .foregroundStyle(primary)
                     Text(monthHeader.split(separator: " ").dropFirst().joined(separator: " "))
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(WidgetTheme.font(10, .semibold))
                 }
                 // Equal-width columns via maxWidth — no GeometryReader needed
                 HStack(spacing: 0) {
@@ -66,7 +66,7 @@ struct ThisWeekWidgetView: View {
             }
         } else {
             Text(WidgetL10n.t("widget.no_data", lang))
-                .font(.caption)
+                .font(WidgetTheme.font(12, .regular, relativeTo: .caption))
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -81,20 +81,20 @@ struct ThisWeekWidgetView: View {
         let dayIdx = (0..<7).firstIndex { i in cal.isDate(weekDays[i], inSameDayAs: day) } ?? 0
         return VStack(alignment: .center, spacing: 1) {
             Text(weekdayHeaders[dayIdx])
-                .font(.system(size: 7.5, weight: .bold))
+                .font(WidgetTheme.font(7.5, .bold))
                 .foregroundStyle(isToday ? accent : .secondary)
             Text("\(cal.component(.day, from: day))")
-                .font(.system(size: 10, weight: isToday ? .bold : .semibold))
-                .foregroundStyle(isToday ? Color.white : Color.primary)
+                .font(WidgetTheme.font(10, isToday ? .bold : .semibold))
+                .foregroundStyle(isToday ? WidgetTheme.onColor(primary) : Color.primary)
                 .frame(width: 16, height: 16)
                 .background(isToday ? primary : Color.clear)
                 .clipShape(Circle())
             ForEach(evs.prefix(8)) { ev in
-                eventPill(ev)
+                eventPill(ev, snapshot: snapshot)
             }
             if evs.count > 8 {
                 Text("+\(evs.count - 8)")
-                    .font(.system(size: 6.5))
+                    .font(WidgetTheme.font(6.5))
                     .foregroundStyle(accent)
             }
             Spacer(minLength: 0)
@@ -102,15 +102,15 @@ struct ThisWeekWidgetView: View {
         .padding(.horizontal, 1)
     }
 
-    private func eventPill(_ ev: WidgetEvent) -> some View {
+    private func eventPill(_ ev: WidgetEvent, snapshot: WidgetSnapshot) -> some View {
         Text(ev.title)
-            .font(.system(size: 7, weight: .medium))
+            .font(WidgetTheme.font(7, .medium))
             .lineLimit(1)
-            .foregroundStyle(.white)
+            .foregroundStyle(Color(widgetHex: snapshot.textColorHex))
             .padding(.horizontal, 2)
             .padding(.vertical, 0.5)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(widgetHex: ev.colorHex))
-            .clipShape(RoundedRectangle(cornerRadius: 1.5))
+            .background(WidgetTheme.eventFill(ev.colorHex, over: snapshot.backgroundColorHex))
+            .clipShape(RoundedRectangle(cornerRadius: 2))
     }
 }

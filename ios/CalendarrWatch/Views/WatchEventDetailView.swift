@@ -20,28 +20,28 @@ struct WatchEventDetailView: View {
                         .frame(width: 8, height: 8)
                         .padding(.top, 5)
                     Text(event.title)
-                        .font(.headline)
+                        .font(WatchTheme.font(16, .semibold, relativeTo: .headline))
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Label(WatchEventFormat.timeRange(event, language: language),
                       systemImage: "clock")
-                    .font(.footnote)
+                    .font(WatchTheme.font(12, .regular, relativeTo: .footnote))
 
                 Label(dateLine, systemImage: "calendar")
-                    .font(.footnote)
+                    .font(WatchTheme.font(12, .regular, relativeTo: .footnote))
                     .foregroundStyle(.secondary)
 
                 if !event.location.isEmpty {
                     Label(event.location, systemImage: "mappin.and.ellipse")
-                        .font(.footnote)
+                        .font(WatchTheme.font(12, .regular, relativeTo: .footnote))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
                 if let calendarName {
                     Label(calendarName, systemImage: "list.bullet.rectangle")
-                        .font(.footnote)
+                        .font(WatchTheme.font(12, .regular, relativeTo: .footnote))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
