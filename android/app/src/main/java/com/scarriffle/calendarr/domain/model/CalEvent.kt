@@ -112,6 +112,13 @@ data class CalEvent(
     // True for events from a birthday calendar — clients show a cake icon and
     // the server bakes the age into `displayTitle`.
     val isBirthday: Boolean = false,
+    // Contact birthdays only ("contact"): they come back on every sync, so they
+    // get their own detail screen. State: null, "remove", "set_date",
+    // "hidden", "memorial".
+    val birthdaySource: String? = null,
+    val birthdayState: String? = null,
+    val birthdayDeviceId: String? = null,
+    val birthYear: Int? = null,
     // How many files hang off this event. The list payload carries only the
     // count; the files themselves are fetched when the detail screen opens.
     // Absent on non-local sources and on busy-masked private events, so 0.
@@ -203,6 +210,10 @@ data class CalEvent(
                 } ?: emptyList(),
                 readOnly = json.optBoolean("read_only", false),
                 isBirthday = json.optBoolean("is_birthday", false),
+                birthdaySource = json.strOrNull("birthday_source"),
+                birthdayState = json.strOrNull("birthday_state"),
+                birthdayDeviceId = json.strOrNull("birthday_device_id"),
+                birthYear = if (json.isNull("birth_year")) null else json.optInt("birth_year").takeIf { it > 0 },
                 attachmentCount = json.optInt("attachment_count", 0),
             )
         }

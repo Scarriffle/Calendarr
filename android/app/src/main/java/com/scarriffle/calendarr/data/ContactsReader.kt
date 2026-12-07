@@ -46,7 +46,7 @@ object ContactsReader {
 
     /** Returns (year?, month, day). Handles "yyyy-MM-dd", "--MM-dd" (no year),
      *  and "yyyyMMdd". */
-    private fun parseDate(raw: String): Triple<Int?, Int, Int>? = try {
+    internal fun parseDate(raw: String): Triple<Int?, Int, Int>? = try {
         val s = raw.trim()
         when {
             s.startsWith("--") -> {

@@ -788,6 +788,18 @@ class CalendarRepository @Inject constructor(
     suspend fun getBirthdayEntries(calendarId: Int): List<com.scarriffle.calendarr.domain.model.BirthdayEntry> =
         guarded { api.getBirthdays(calendarId) }
 
+    /** Contact birthday actions (see backend birthdays_router): "remove", "memorial",
+     *  "set_date", "undo", and from the syncing device "applied" / "failed". */
+    suspend fun birthdayAction(
+        uid: String, action: String, reason: String? = null,
+        month: Int? = null, day: Int? = null, year: Int? = null,
+    ) = guarded {
+        api.birthdayAction(uid, jsonBody(
+            "action" to action, "reason" to reason,
+            "month" to month, "day" to day, "year" to year,
+        )).ensureSuccess()
+    }
+
     suspend fun reportBirthdaySync(deviceId: String, deviceName: String, count: Int) = guarded {
         api.reportBirthdaySync(jsonBody("device_id" to deviceId, "device_name" to deviceName, "count" to count))
             .ensureSuccess()

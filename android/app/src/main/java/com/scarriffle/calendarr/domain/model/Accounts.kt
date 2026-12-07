@@ -111,6 +111,8 @@ data class BirthdayEntry(
     val month: Int? = null,
     val day: Int? = null,
     @Json(name = "birth_year") val birthYear: Int? = null,
+    /** null, "remove", "set_date", "hidden", "memorial" — see backend birthdays_router. */
+    @Json(name = "birthday_state") val birthdayState: String? = null,
 )
 
 /** A calendar the user can create events in (resolved from all writable sources). */

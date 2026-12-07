@@ -158,11 +158,21 @@ class CalendarViewModel @Inject constructor(
         get() = settingsStore.birthdaysSyncEnabled
         set(value) { settingsStore.birthdaysSyncEnabled = value }
 
+    /** The id this device's contact birthdays are filed under; the detail screen
+     *  uses it to tell "from this device" from "from another device". */
+    val birthdaysDeviceId: String get() = settingsStore.birthdaysDeviceId
+
     /** Mirror this device's contact birthdays into the (existing) birthday
-     *  calendar: reconcile rows scoped to this device's external_uid prefix
-     *  (add / update / delete), then report the device. No-op if disabled or
+     *  calendar: first carry out what the user decided on another client
+     *  (remove / new date written back into the contact via [writeBirthday]),
+     *  then reconcile rows scoped to this device's external_uid prefix
+     *  (add / update / delete) and report the device. No-op if disabled or
      *  the birthday calendar hasn't been created. */
-    fun syncContactBirthdays(contacts: List<com.scarriffle.calendarr.data.ContactBirthday>, deviceName: String) {
+    fun syncContactBirthdays(
+        contacts: List<com.scarriffle.calendarr.data.ContactBirthday>,
+        deviceName: String,
+        writeBirthday: (contactId: String, month: Int?, day: Int?, year: Int?) -> Boolean,
+    ) {
         if (!settingsStore.birthdaysSyncEnabled) return
         viewModelScope.launch {
             runCatching {
@@ -173,10 +183,38 @@ class CalendarViewModel @Inject constructor(
                 val prefix = "contact:$deviceId:"
                 val byExt = existing.filter { it.externalUid?.startsWith(prefix) == true }
                     .associateBy { it.externalUid!! }
+
+                // Decisions made elsewhere (web, other view) come first; these rows
+                // are left out of the mirror below. One contact that refuses the
+                // change must not stop the others, hence the per-row runCatching.
+                val handled = mutableSetOf<String>()
+                for ((ext, entry) in byExt) {
+                    val contactId = ext.removePrefix(prefix)
+                    when (entry.birthdayState) {
+                        "remove" -> {
+                            handled.add(ext)
+                            val ok = withContext(Dispatchers.IO) { writeBirthday(contactId, null, null, null) }
+                            runCatching { repository.birthdayAction(entry.uid, if (ok) "applied" else "failed") }
+                        }
+                        "set_date" -> {
+                            handled.add(ext)
+                            val m = entry.month
+                            val d = entry.day
+                            if (m != null && d != null) {
+                                val ok = withContext(Dispatchers.IO) { writeBirthday(contactId, m, d, entry.birthYear) }
+                                runCatching { repository.birthdayAction(entry.uid, if (ok) "applied" else "failed") }
+                            }
+                        }
+                        // Stays hidden; the server keeps the row so it is not recreated.
+                        "hidden" -> handled.add(ext)
+                    }
+                }
+
                 val seen = mutableSetOf<String>()
                 for (c in contacts) {
                     val ext = prefix + c.contactId
                     seen.add(ext)
+                    if (ext in handled) continue
                     val (start, end) = birthdayRange(c.month, c.day, c.year)
                     val match = byExt[ext]
                     if (match != null) {
@@ -195,9 +233,28 @@ class CalendarViewModel @Inject constructor(
                         )
                     }
                 }
-                byExt.filterKeys { it !in seen }.values.forEach { repository.deleteLocalEvent(it.uid) }
+                byExt.filterKeys { it !in seen && it !in handled }.values
+                    // A memorial day outlives the contact birthday on purpose.
+                    .filter { it.birthdayState != "memorial" }
+                    .forEach { repository.deleteLocalEvent(it.uid) }
                 repository.reportBirthdaySync(deviceId, deviceName, contacts.size)
             }
+            loadVisible(force = true)
+        }
+    }
+
+    /** One contact-birthday decision ("remove", "memorial", "set_date", "undo").
+     *  [onDone] runs on success so the caller can apply it to the contact right
+     *  away when the birthday came from this device. */
+    fun birthdayAction(
+        uid: String, action: String, reason: String? = null,
+        month: Int? = null, day: Int? = null, year: Int? = null,
+        onDone: () -> Unit = {},
+    ) {
+        viewModelScope.launch {
+            runCatching { repository.birthdayAction(uid, action, reason, month, day, year) }
+                .onSuccess { onDone() }
+                .onFailure { _state.update { st -> st.copy(error = it.message) } }
             loadVisible(force = true)
         }
     }

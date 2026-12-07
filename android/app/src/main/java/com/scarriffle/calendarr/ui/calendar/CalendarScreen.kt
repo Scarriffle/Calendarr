@@ -137,16 +137,27 @@ fun CalendarScreen(
     val deviceName = android.os.Build.MODEL ?: "Android"
     fun runBirthdayImport() {
         vm.birthdaysSyncEnabled = true
-        vm.syncContactBirthdays(com.scarriffle.calendarr.data.ContactsReader.readBirthdays(context), deviceName)
+        vm.syncContactBirthdays(
+            com.scarriffle.calendarr.data.ContactsReader.readBirthdays(context), deviceName
+        ) { id, m, d, y ->
+            com.scarriffle.calendarr.data.ContactsWriter.setBirthday(context, id, m, d, y)
+        }
     }
+    // Write access is asked for together with read, but is not required: without
+    // it a removal is reported as failed and the server hides the row instead.
     val contactsPermLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
-    ) { granted -> if (granted) runBirthdayImport() }
+        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
+    ) { granted ->
+        if (granted[android.Manifest.permission.READ_CONTACTS] == true) runBirthdayImport()
+    }
     fun startBirthdayImport() {
         if (androidx.core.content.ContextCompat.checkSelfPermission(
                 context, android.Manifest.permission.READ_CONTACTS
             ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) runBirthdayImport() else contactsPermLauncher.launch(android.Manifest.permission.READ_CONTACTS)
+        ) runBirthdayImport() else contactsPermLauncher.launch(arrayOf(
+            android.Manifest.permission.READ_CONTACTS,
+            android.Manifest.permission.WRITE_CONTACTS,
+        ))
     }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         if (vm.birthdaysSyncEnabled &&
@@ -342,7 +353,21 @@ fun CalendarScreen(
         exit = slideOutVertically(targetOffsetY = { it / 6 }) + fadeOut(),
     ) {
         val ev = lastDetail
-        if (ev != null) {
+        if (ev != null && ev.isBirthday && ev.birthdaySource == "contact") {
+            com.scarriffle.calendarr.ui.event.BirthdayDetailScreen(
+                event = ev,
+                fromThisDevice = ev.birthdayDeviceId == vm.birthdaysDeviceId,
+                onClose = { detailEvent = null },
+                onAction = { action, reason, m, d, y ->
+                    detailEvent = null
+                    vm.birthdayAction(ev.id, action, reason, m, d, y) {
+                        // The contact lives on this phone: apply it now rather
+                        // than waiting for the next sync.
+                        if (ev.birthdayDeviceId == vm.birthdaysDeviceId) startBirthdayImport()
+                    }
+                },
+            )
+        } else if (ev != null) {
             val attachments by vm.attachments.collectAsState()
             val attachmentThumbs by vm.attachmentThumbs.collectAsState()
             LaunchedEffect(ev.id) { vm.loadAttachments(ev) }

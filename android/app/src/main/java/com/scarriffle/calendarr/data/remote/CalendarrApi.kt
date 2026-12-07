@@ -262,6 +262,9 @@ interface CalendarrApi {
     @GET("api/local/calendars/{id}/birthdays")
     suspend fun getBirthdays(@Path("id") id: Int): List<com.scarriffle.calendarr.domain.model.BirthdayEntry>
 
+    @POST("api/birthdays/{uid}/action")
+    suspend fun birthdayAction(@Path("uid") uid: String, @Body body: RequestBody): Response<ResponseBody>
+
     @POST("api/birthdays/sync-report")
     suspend fun reportBirthdaySync(@Body body: RequestBody): Response<ResponseBody>
 
