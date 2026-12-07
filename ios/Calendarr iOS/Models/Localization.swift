@@ -303,6 +303,10 @@ private let strings: [String: [String: String]] = [
         "detail.edit": "Bearbeiten",
         "detail.delete_confirm_title": "Termin löschen?",
         "detail.delete_msg_suffix": "wird dauerhaft gelöscht.",
+        "detail.notes": "Notizen",
+        "detail.notes_empty": "Notiz hinzufügen",
+        "detail.no_reminder": "Keine Erinnerung",
+        "detail.reminder_default": "Standard",
         "common.delete": "Löschen",
 
         // Login / server setup
@@ -742,6 +746,10 @@ private let strings: [String: [String: String]] = [
         "detail.edit": "Edit",
         "detail.delete_confirm_title": "Delete event?",
         "detail.delete_msg_suffix": "will be permanently deleted.",
+        "detail.notes": "Notes",
+        "detail.notes_empty": "Add a note",
+        "detail.no_reminder": "No reminder",
+        "detail.reminder_default": "default",
         "common.delete": "Delete",
 
         // Login / server setup

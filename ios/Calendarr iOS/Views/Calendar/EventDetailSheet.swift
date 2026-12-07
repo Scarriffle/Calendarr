@@ -24,6 +24,7 @@ struct EventDetailSheet: View {
     @AppStorage("textColor")       private var textHex = ""
     @AppStorage("primaryColor")    private var primaryHex = ""
     @AppStorage("textContrast")    private var textContrast = 3
+    @AppStorage("defaultReminderMinutes") private var defaultReminderMinutes = -1
     @State private var showDeleteConfirm = false
     @State private var isDeleting = false
     @State private var showCopySheet = false
@@ -48,28 +49,60 @@ struct EventDetailSheet: View {
     private var textColor: Color { themeColor(textHex, Theme.dark.text) }
     private var mutedColor: Color { textColor.opacity(secondaryTextOpacity(textContrast)) }
 
-    /// The date on one line, the time under it — the "when" row of the mockup.
-    private var dateLine: String {
-        if event.isAllDay {
-            let cal = Calendar.current
-            if cal.isDate(event.startDate, inSameDayAs: event.endDate) || event.endDate == event.startDate {
-                return dateFmt.string(from: event.startDate)
-            }
-            // All-day end is exclusive, so the last day is the one before it.
-            let end = cal.date(byAdding: .day, value: -1, to: event.endDate) ?? event.endDate
-            return "\(dateFmt.string(from: event.startDate)) – \(dateFmt.string(from: end))"
-        }
+    private var weekdayFmt: DateFormatter {
+        let f = DateFormatter()
+        f.locale = L10n.locale(appLang)
+        f.setLocalizedDateFormatFromTemplate("EEEEdMMMMy")
+        return f
+    }
+
+    /// The time is the headline of the "when" block: a detail view of an
+    /// appointment should say the hour first and the calendar date second.
+    private var timeHeadline: String {
+        if event.isAllDay { return L10n.t("event.allday", appLang) }
         if Calendar.current.isDate(event.startDate, inSameDayAs: event.endDate) {
-            return dateFmt.string(from: event.startDate)
+            let f = formatter(date: .none, time: .short)
+            return "\(f.string(from: event.startDate)) – \(f.string(from: event.endDate))"
         }
         return "\(timeFmt.string(from: event.startDate)) – \(timeFmt.string(from: event.endDate))"
     }
 
-    private var timeLine: String {
-        if event.isAllDay { return L10n.t("event.allday", appLang) }
-        guard Calendar.current.isDate(event.startDate, inSameDayAs: event.endDate) else { return "" }
-        let f = formatter(date: .none, time: .short)
-        return "\(f.string(from: event.startDate)) – \(f.string(from: event.endDate))"
+    /// Weekday and date under the time; the span for a multi-day all-day event.
+    /// Empty when the headline already carries both dates.
+    private var dateSubline: String {
+        let cal = Calendar.current
+        if event.isAllDay {
+            // All-day end is exclusive, so the last day is the one before it.
+            let end = cal.date(byAdding: .day, value: -1, to: event.endDate) ?? event.endDate
+            if event.endDate <= event.startDate || cal.isDate(event.startDate, inSameDayAs: end) {
+                return weekdayFmt.string(from: event.startDate)
+            }
+            return "\(weekdayFmt.string(from: event.startDate)) – \(weekdayFmt.string(from: end))"
+        }
+        guard cal.isDate(event.startDate, inSameDayAs: event.endDate) else { return "" }
+        return weekdayFmt.string(from: event.startDate)
+    }
+
+    private func reminderLabel(_ minutes: Int) -> String {
+        if event.isAllDay && minutes % 1440 == 0 {
+            return ReminderOptions.allDayLabel(minutes / 1440, appLang)
+        }
+        return ReminderOptions.label(minutes, appLang)
+    }
+
+    /// Local events carry their own reminders; without any, the app-wide default
+    /// fires — so the row names it instead of staying silent. Other sources
+    /// schedule their reminders elsewhere, hence nil.
+    private var reminderLine: String? {
+        guard event.source == "local" else { return nil }
+        if !event.reminders.isEmpty {
+            return event.reminders.sorted().map(reminderLabel).joined(separator: " · ")
+        }
+        if defaultReminderMinutes >= 0 {
+            return reminderLabel(defaultReminderMinutes)
+                + " (" + L10n.t("detail.reminder_default", appLang) + ")"
+        }
+        return L10n.t("detail.no_reminder", appLang)
     }
 
     private var canEdit: Bool {
@@ -115,10 +148,12 @@ struct EventDetailSheet: View {
                     ThemeCard {
                         ThemeRow(symbol: "clock") {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(dateLine).font(Theme.font(Theme.TypeSize.bodyLarge, .medium))
-                                if !timeLine.isEmpty {
-                                    Text(timeLine)
-                                        .font(Theme.font(Theme.TypeSize.body))
+                                Text(timeHeadline)
+                                    .font(Theme.font(Theme.TypeSize.title, .bold))
+                                    .fixedSize(horizontal: false, vertical: true)
+                                if !dateSubline.isEmpty {
+                                    Text(dateSubline)
+                                        .font(Theme.font(Theme.TypeSize.bodyLarge))
                                         .foregroundStyle(mutedColor)
                                 }
                             }
@@ -134,9 +169,9 @@ struct EventDetailSheet: View {
                                 }
                             }
                         }
-                        if !event.notes.isEmpty {
-                            ThemeRow(symbol: "text.alignleft") {
-                                Text(event.notes)
+                        if let reminderLine {
+                            ThemeRow(symbol: "bell") {
+                                Text(reminderLine)
                                     .font(Theme.font(Theme.TypeSize.body))
                                     .fixedSize(horizontal: false, vertical: true)
                             }
@@ -157,6 +192,38 @@ struct EventDetailSheet: View {
                         }
                     }
                     .foregroundStyle(textColor)
+
+                    // The note field stays visible when empty: an empty card is
+                    // the only place that invites one. Writing happens in the
+                    // editor, which owns the per-source save.
+                    if canEdit || !event.notes.isEmpty {
+                        ThemeCard(spacing: Theme.Space.sm) {
+                            Text(L10n.t("detail.notes", appLang))
+                                .font(Theme.font(Theme.TypeSize.label, .semibold))
+                                .foregroundStyle(mutedColor)
+                            if event.notes.isEmpty {
+                                Button {
+                                    Task { await onDone(event, false) }
+                                } label: {
+                                    HStack(spacing: Theme.Space.sm) {
+                                        Image(systemName: "square.and.pencil")
+                                        Text(L10n.t("detail.notes_empty", appLang))
+                                        Spacer(minLength: 0)
+                                    }
+                                    .font(Theme.font(Theme.TypeSize.body))
+                                    .foregroundStyle(mutedColor)
+                                    .frame(minHeight: 44, alignment: .leading)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                            } else {
+                                Text(event.notes)
+                                    .font(Theme.font(Theme.TypeSize.body))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .foregroundStyle(textColor)
+                    }
 
                     // Attachments exist on local events only; the payload carries
                     // just the count, so the list is fetched when the sheet opens.

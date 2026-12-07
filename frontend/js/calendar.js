@@ -1672,10 +1672,20 @@ function showEventPopup(ev, anchor) {
     popupLoc.appendChild(link);
   }
   document.getElementById('popup-row-location').style.display = ev.location ? '' : 'none';
+
+  // Reminders: the event's own, otherwise the default that will fire for it.
+  const evRems = Array.isArray(ev.reminders) ? ev.reminders.slice().sort((a, b) => a - b) : [];
+  const defRem = state.settings ? state.settings.default_reminder_minutes : null;
+  let remText = '';
+  if (evRems.length) remText = evRems.map(m => reminderLabel(m)).join(' · ');
+  else if (ev.source === 'local') {
+    remText = defRem != null && defRem >= 0 ? reminderLabel(defRem) : t('reminder_off');
+  }
+  document.getElementById('popup-reminder').textContent = remText;
+  document.getElementById('popup-row-reminder').style.display = remText ? '' : 'none';
   const desc = document.getElementById('popup-description');
   desc.innerHTML = renderDescriptionHtml(ev.description || '');
   desc.classList.add('clamped');
-  document.getElementById('popup-row-description').style.display = ev.description ? '' : 'none';
   document.getElementById('popup-calendar').textContent = ev.calendar_name || '';
   document.getElementById('popup-cal-chip').classList.toggle('no-name', !ev.calendar_name);
 
@@ -1763,6 +1773,16 @@ function showEventPopup(ev, anchor) {
     popup.classList.add('hidden');
     openEditEventModal(ev);
   };
+
+  // The note row stays visible on an editable event even when empty: it is the
+  // only thing that invites a note. Writing happens in the editor, which owns
+  // the save for every source.
+  const descAdd = document.getElementById('popup-desc-add');
+  descAdd.textContent = t('event_description_ph');
+  descAdd.classList.toggle('hidden', !!ev.description || isReadOnly);
+  descAdd.onclick = () => { popup.classList.add('hidden'); openEditEventModal(ev); };
+  document.getElementById('popup-row-description').style.display =
+    (ev.description || !isReadOnly) ? '' : 'none';
 
   // Copy to calendar
   document.getElementById('popup-copy').onclick = e => {
