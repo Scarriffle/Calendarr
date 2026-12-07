@@ -28,8 +28,16 @@ export function eventTitle(ev) {
 
 // Small inline cake icon for birthday events, sized to the surrounding text and
 // tinted with the current text colour so it matches every bar it's dropped into.
-export function birthdayIconSvg() {
-  return '<svg viewBox="0 0 24 24" aria-hidden="true" '
+export function birthdayIconSvg(ev) {
+  // A marker class lets the surrounding tile style itself via :has() (pending / memorial).
+  const st = ev && ev.birthday_state;
+  if (st === 'memorial') {
+    return '<svg class="bday-ic bday-memorial" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+      + 'style="width:0.85em;height:0.85em;vertical-align:-0.1em;margin-right:2px;flex:0 0 auto">'
+      + '<circle cx="12" cy="8" r="3"/><path d="M12 11v10M8 17c-2 0-3-1-3-3 2 0 3 1 3 3zM16 15c2 0 3-1 3-3-2 0-3 1-3 3z"/></svg>';
+  }
+  const cls = st === 'remove' ? ' class="bday-ic bday-pending"' : st === 'memorial' ? ' class="bday-ic bday-memorial"' : ' class="bday-ic"';
+  return '<svg' + cls + ' viewBox="0 0 24 24" aria-hidden="true" '
     + 'style="width:0.85em;height:0.85em;vertical-align:-0.1em;margin-right:2px;flex:0 0 auto">'
     + '<path fill="currentColor" d="M12 6c1.11 0 2-.9 2-2 0-.38-.1-.73-.29-1.03L12 0l-1.71 2.97'
     + 'c-.19.3-.29.65-.29 1.03 0 1.1.9 2 2 2zm4.6 9.99l-1.07-1.07-1.08 1.07c-1.3 1.3-3.58 1.31-4.89 0'

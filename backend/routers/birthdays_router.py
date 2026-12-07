@@ -6,13 +6,16 @@ these devices" list. Birthday events themselves are ordinary local events
 (see local_router); this router only tracks the sync sources.
 """
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
+from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+import dav_util
 import models
+import permissions
 from auth import get_current_user
 from database import get_db
 
@@ -73,5 +76,104 @@ def list_devices(
             "last_sync": r.last_sync,
             "count": r.count,
         }
+        for r in rows
+    ]
+
+
+# ── Contact birthdays: remove / memorial / change date ────────────────────
+#
+# A contact birthday comes back on every sync, so it cannot simply be deleted
+# here. The user's choice is stored on the row; the device the birthday came
+# from (contact:<deviceId>:<contactId>) carries it out on its next sync and
+# reports back with "applied" or "failed". Hidden rows stay in the table so the
+# sync recognises them and does not create them again.
+
+class BirthdayAction(BaseModel):
+    action: Literal["remove", "memorial", "set_date", "undo", "restore", "applied", "failed"]
+    reason: Optional[Literal["deceased", "no_contact", "wrong_date"]] = None
+    month: Optional[int] = None
+    day: Optional[int] = None
+    year: Optional[int] = None  # None = year unknown
+
+
+def _contact_birthday(db: Session, user: models.User, uid: str):
+    ev = db.query(models.LocalEvent).filter(models.LocalEvent.uid == uid).first()
+    if not ev:
+        raise HTTPException(404, "Event not found")
+    cal = permissions.accessible_local_calendar(db, user, ev.calendar_id, require_write=True)
+    if not cal.is_birthday or not (ev.external_uid or "").startswith("contact:"):
+        raise HTTPException(422, "Not a contact birthday")
+    return ev, cal
+
+
+def _set_date(ev: models.LocalEvent, month: int, day: int, year: Optional[int]):
+    try:
+        start = date(year or 1970, month, day)
+    except (TypeError, ValueError):
+        raise HTTPException(422, "Invalid date")
+    # Keep whatever time/zone suffix the row already uses; only the date changes.
+    ev.start = start.isoformat() + (ev.start or "")[10:]
+    ev.end = (start + timedelta(days=1)).isoformat() + (ev.end or "")[10:]
+    ev.birth_year = year
+
+
+@router.post("/{uid}/action")
+def birthday_action(
+    uid: str,
+    data: BirthdayAction,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    ev, cal = _contact_birthday(db, current_user, uid)
+    a = data.action
+    if a == "remove":
+        ev.birthday_state = "remove" if cal.birthday_delete_in_contact else "hidden"
+        ev.birthday_reason = data.reason
+    elif a == "memorial":
+        ev.birthday_state, ev.birthday_reason = "memorial", "deceased"
+    elif a == "set_date":
+        _set_date(ev, data.month, data.day, data.year)
+        if ev.birthday_state is None:
+            ev.birthday_state = "set_date"
+    elif a in ("undo", "restore"):
+        ev.birthday_state = ev.birthday_reason = None
+    elif a == "applied":  # the source device changed the contact
+        if ev.birthday_state == "remove":
+            dav_util.bump_dav(cal, None)
+            db.delete(ev)
+            db.commit()
+            return {"ok": True, "deleted": True}
+        if ev.birthday_state == "set_date":
+            ev.birthday_state = None
+    elif a == "failed":  # the contact could not be changed (e.g. read-only account)
+        if ev.birthday_state == "remove":
+            ev.birthday_state, ev.birthday_reason = "hidden", "contact_readonly"
+        elif ev.birthday_state == "set_date":
+            ev.birthday_state = None
+    dav_util.bump_dav(cal, ev)
+    db.commit()
+    return {"ok": True, "birthday_state": ev.birthday_state}
+
+
+@router.get("/hidden")
+def list_hidden(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    """Hidden contact birthdays of the user's birthday calendar, for the restore list."""
+    rows = (
+        db.query(models.LocalEvent)
+        .join(models.LocalCalendar, models.LocalCalendar.id == models.LocalEvent.calendar_id)
+        .filter(
+            models.LocalCalendar.user_id == current_user.id,
+            models.LocalCalendar.is_birthday == True,  # noqa: E712
+            models.LocalEvent.birthday_state == "hidden",
+        )
+        .order_by(models.LocalEvent.title)
+        .all()
+    )
+    return [
+        {"uid": r.uid, "title": r.title, "start": (r.start or "")[:10],
+         "birth_year": r.birth_year, "reason": r.birthday_reason}
         for r in rows
     ]

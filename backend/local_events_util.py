@@ -148,8 +148,18 @@ def build_local_event_dict(
     # it. Web has no notification delivery, so the reminder is display-only there.
     if getattr(cal, "is_birthday", False):
         d["is_birthday"] = True
+        state = getattr(ev, "birthday_state", None)
+        ext = ev.external_uid or ""
+        if ext.startswith("contact:"):
+            # contact:<deviceId>:<contactId> — clients name the device via /birthdays/devices
+            d["birthday_source"] = "contact"
+            d["birthday_device_id"] = ext.split(":")[1] if ext.count(":") >= 2 else None
+        d["birth_year"] = ev.birth_year
+        if state:
+            d["birthday_state"] = state
+            d["birthday_reason"] = ev.birthday_reason
         display = ev.title
-        if ev.birth_year:
+        if ev.birth_year and state != "memorial":
             try:
                 occ_year = int(str(d["start"])[:4])
                 age = occ_year - int(ev.birth_year)
@@ -160,7 +170,7 @@ def build_local_event_dict(
         d["display_title"] = display
         # Honour the calendar's mute: injecting a reminder here would hand the
         # schedulers something to fire for a calendar the user silenced.
-        if (not d["reminders"]
+        if (not d["reminders"] and state not in ("memorial", "remove")
                 and cal.birthday_notify_days_before is not None
                 and getattr(cal, "reminders_enabled", True)):
             d["reminders"] = [int(cal.birthday_notify_days_before) * 1440]

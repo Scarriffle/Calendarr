@@ -262,6 +262,9 @@ class LocalCalendar(Base):
     # How many days before a birthday to remind (0 = on the day). NULL = no reminder.
     # Injected as an event reminder on read so the mobile schedulers fire it.
     birthday_notify_days_before = Column(Integer, nullable=True)
+    # Removing a contact birthday also deletes it from the contact (done by the
+    # device it came from). Off: it is only hidden here.
+    birthday_delete_in_contact = Column(Boolean, default=False, nullable=False)
 
     user = relationship("User", back_populates="local_calendars")
     events = relationship("LocalEvent", back_populates="calendar", cascade="all, delete-orphan")
@@ -297,6 +300,11 @@ class LocalEvent(Base):
     external_uid = Column(String(255), nullable=True, index=True)
     # Birth year for birthday events; NULL = year unknown (no age shown).
     birth_year = Column(Integer, nullable=True)
+    # Contact birthdays only. NULL = normal. "remove" / "set_date": waiting for the
+    # source device to change the contact. "hidden": not shown, kept so the sync
+    # does not bring it back. "memorial": shown without age or reminder.
+    birthday_state = Column(String(16), nullable=True)
+    birthday_reason = Column(String(32), nullable=True)
 
     calendar = relationship("LocalCalendar", back_populates="events")
     creator = relationship("User")

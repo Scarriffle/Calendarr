@@ -410,6 +410,8 @@ def get_events(
         # would be N+1 across a month view.
         att_counts = attachments_store.counts_for_events(db, [e.id for e in local_events])
         for ev in local_events:
+            if getattr(ev, "birthday_state", None) == "hidden":
+                continue
             creator = resolve_creator(ev, name_cache=name_cache)
             # A private event belonging to someone else (shared calendar or group
             # calendar) must honour that owner's private_event_visibility, exactly

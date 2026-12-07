@@ -401,6 +401,8 @@ def combined_events(
         )
         att_counts = attachments_store.counts_for_events(db, [e.id for e in events])
         for ev in events:
+            if getattr(ev, "birthday_state", None) == "hidden":
+                continue
             creator_owner_id = ev.creator_id or owner_id
             # Private filtering for events that belong to someone else.
             if ev.is_private and creator_owner_id != current_user.id:

@@ -316,6 +316,7 @@ def _migrate():
         for col, ddl in (
             ("is_birthday", "ALTER TABLE local_calendars ADD COLUMN is_birthday BOOLEAN DEFAULT 0"),
             ("birthday_notify_days_before", "ALTER TABLE local_calendars ADD COLUMN birthday_notify_days_before INTEGER"),
+            ("birthday_delete_in_contact", "ALTER TABLE local_calendars ADD COLUMN birthday_delete_in_contact BOOLEAN DEFAULT 0"),
         ):
             try:
                 conn.execute(text(ddl))
@@ -327,6 +328,8 @@ def _migrate():
         for col, ddl in (
             ("external_uid", "ALTER TABLE local_events ADD COLUMN external_uid VARCHAR(255)"),
             ("birth_year", "ALTER TABLE local_events ADD COLUMN birth_year INTEGER"),
+            ("birthday_state", "ALTER TABLE local_events ADD COLUMN birthday_state VARCHAR(16)"),
+            ("birthday_reason", "ALTER TABLE local_events ADD COLUMN birthday_reason VARCHAR(32)"),
         ):
             try:
                 conn.execute(text(ddl))

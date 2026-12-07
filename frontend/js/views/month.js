@@ -111,7 +111,7 @@ export function renderMonth(container, currentDate, events, onDayClick, onEventC
       const cL = continuesLeft  ? 'continues-left'  : '';
       const cR = continuesRight ? 'continues-right' : '';
       const titleEsc = escHtml(eventTitle(ev));
-      const icon = ev.is_birthday ? birthdayIconSvg() : '';
+      const icon = ev.is_birthday ? birthdayIconSvg(ev) : '';
       const labelHtml = ev.allDay
         ? icon + titleEsc
         : `<span class="month-event-time">${escHtml(fmtTime(new Date(ev.start)))}</span> ${icon}${titleEsc}`;
@@ -293,7 +293,7 @@ function showOverflowPopup(anchor, date, events, onEventClick) {
         + (continuesLeft  ? ' continues-left'  : '')
         + (continuesRight ? ' continues-right' : '');
       bar.style.setProperty('--ev', color);
-      bar.innerHTML = (ev.is_birthday ? birthdayIconSvg() : '') + escHtml(eventTitle(ev));
+      bar.innerHTML = (ev.is_birthday ? birthdayIconSvg(ev) : '') + escHtml(eventTitle(ev));
       bar.addEventListener('click', e => {
         e.stopPropagation();
         popup.remove();
@@ -315,7 +315,7 @@ function showOverflowPopup(anchor, date, events, onEventClick) {
 
       const title = document.createElement('span');
       title.className = 'mop-title';
-      title.innerHTML = (ev.is_birthday ? birthdayIconSvg() : '') + escHtml(eventTitle(ev));
+      title.innerHTML = (ev.is_birthday ? birthdayIconSvg(ev) : '') + escHtml(eventTitle(ev));
 
       row.append(dot, time, title);
       row.addEventListener('click', e => {

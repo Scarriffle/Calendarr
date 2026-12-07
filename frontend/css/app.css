@@ -2694,3 +2694,44 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 :root[data-scheme="light"] #btn-theme .theme-icon-sun { display: none; }
 :root[data-scheme="light"] #btn-theme .theme-icon-moon { display: block; }
 #btn-theme svg { width: 20px; height: 20px; }
+
+/* ── Contact birthdays (popup, dialogs, tiles) ───────────── */
+.event-popup.is-bday .popup-body,
+.event-popup.is-bday #popup-edit, .event-popup.is-bday #popup-copy, .event-popup.is-bday #popup-delete,
+.event-popup.is-bday #popup-title { display: none; }
+.popup-bday { display: flex; flex-direction: column; gap: 12px; padding: 0 18px 16px; }
+.popup-bday.hidden { display: none; }
+.bday-hero { display: flex; align-items: center; gap: 12px; }
+.bday-avatar { width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  font-weight: 700; color: var(--ev-color, var(--primary)); background: color-mix(in srgb, var(--ev-color, var(--primary)) 22%, var(--bg-surface)); }
+.bday-name { font-size: 20px; font-weight: 700; line-height: 1.2; }
+.bday-sub { font-size: 13px; font-weight: 600; color: var(--ev-color, var(--primary)); margin-top: 2px; }
+.bday-hero.is-pending .bday-name { text-decoration: line-through; color: var(--text-2); }
+.bday-hero.is-pending .bday-sub { color: var(--text-2); }
+.bday-banner { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; font-size: 13px;
+  background: color-mix(in srgb, #E8A33D 14%, var(--bg-surface)); border: 1px solid color-mix(in srgb, #E8A33D 40%, transparent); }
+.bday-banner-text { color: var(--text-2); }
+.bday-rows .popup-row { padding: 6px 0; }
+.bday-note { font-size: 12px; color: var(--text-2); background: var(--hover-highlight); border-radius: 10px; padding: 8px 10px; }
+.bday-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.bday-locked { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 10px;
+  background: var(--bg-app); font-weight: 600; color: var(--text-1); }
+.bday-locked svg { color: var(--text-3); }
+.bday-opts { display: flex; flex-direction: column; gap: 8px; }
+.bday-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 12px 14px;
+  border-radius: 12px; border: 1px solid var(--border); background: var(--bg-app); color: var(--text-1); font: inherit; cursor: pointer; }
+.bday-opt span { font-size: 12.5px; color: var(--text-2); }
+.bday-opt:hover { border-color: var(--text-3); }
+.bday-opt.active { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, var(--bg-app)); }
+.bday-sub-actions { display: flex; gap: 6px; padding-left: 14px; }
+.bday-sub-actions.hidden { display: none; }
+.bday-hidden-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border-light); }
+.bday-hidden-row > div { flex: 1; display: flex; flex-direction: column; font-size: 13px; }
+.bday-hidden-row span { color: var(--text-2); font-size: 12px; }
+/* tiles: waiting for removal = faded, struck through; memorial = grey */
+:is(.month-span-event, .allday-span, .timed-event, .mop-bar, .agenda-event):has(.bday-pending) {
+  opacity: .55; text-decoration: line-through;
+  background: repeating-linear-gradient(135deg, var(--bg-surface) 0 5px, var(--bg-app) 5px 10px);
+}
+:is(.month-span-event, .allday-span, .timed-event, .mop-bar):has(.bday-memorial) { --ev: var(--text-3) !important; }
+.bday-hint { font-size: 12.5px; color: var(--text-2); margin-top: 10px; line-height: 1.45; }

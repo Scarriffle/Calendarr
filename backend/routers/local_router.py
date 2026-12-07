@@ -41,6 +41,7 @@ class CalendarUpdate(BaseModel):
     caldav_published: Optional[bool] = None
     is_birthday: Optional[bool] = None
     birthday_notify_days_before: Optional[int] = None
+    birthday_delete_in_contact: Optional[bool] = None
 
 
 class EventCreate(BaseModel):
@@ -100,6 +101,7 @@ def _cal_dict(cal: models.LocalCalendar, *, owned: bool = True,
         "caldav_published": bool(cal.caldav_published),
         "is_birthday": bool(cal.is_birthday),
         "birthday_notify_days_before": cal.birthday_notify_days_before,
+        "birthday_delete_in_contact": bool(cal.birthday_delete_in_contact),
         "type": "local",
         "owned": owned,
     }
@@ -306,6 +308,8 @@ def update_calendar(
         cal.birthday_notify_days_before = (
             None if data.birthday_notify_days_before < 0 else data.birthday_notify_days_before
         )
+    if data.birthday_delete_in_contact is not None:
+        cal.birthday_delete_in_contact = data.birthday_delete_in_contact
     if data.caldav_published is not None:
         cal.caldav_published = data.caldav_published
         if data.caldav_published:
@@ -624,6 +628,7 @@ def list_birthday_entries(
             "month": month,
             "day": day,
             "birth_year": ev.birth_year,
+            "birthday_state": ev.birthday_state,
         })
     return out
 

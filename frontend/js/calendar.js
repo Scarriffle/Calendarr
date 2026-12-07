@@ -1659,6 +1659,7 @@ function showEventPopup(ev, anchor) {
   }
 
   renderPopupAttachments(ev);
+  renderBirthdayPopup(ev, popup);
 
   // Long descriptions are cut to a few lines; "Show more" opens the rest.
   const more = document.getElementById('popup-desc-more');
@@ -4369,7 +4370,48 @@ function renderBirthdaySettings() {
   colorHint.textContent = t('birthday_color_hint');
   const devicesWrap = document.createElement('div');
   devicesWrap.style.marginTop = '12px';
-  container.append(status, notifyWrap, colorHint, devicesWrap);
+  const delWrap = document.createElement('div');
+  delWrap.className = 'form-group';
+  delWrap.style.marginTop = '12px';
+  delWrap.innerHTML = `<label class="toggle-label" style="text-transform:none;letter-spacing:0;font-size:14px;color:var(--text-1)">
+      <input type="checkbox" ${cal.birthday_delete_in_contact ? 'checked' : ''} /> ${escHtml(t('bday_delete_in_contact'))}</label>
+    <div class="form-hint">${escHtml(t('bday_delete_in_contact_hint'))}</div>`;
+  delWrap.querySelector('input').onchange = async e => {
+    const v = e.target.checked;
+    try {
+      await api.put(`/local/calendars/${cal.id}`, { birthday_delete_in_contact: v });
+      cal.birthday_delete_in_contact = v;
+    } catch (err) { e.target.checked = !v; showToast(err.message, true); }
+  };
+  const hiddenWrap = document.createElement('div');
+  hiddenWrap.style.marginTop = '12px';
+  container.append(status, notifyWrap, colorHint, delWrap, hiddenWrap, devicesWrap);
+  const renderHiddenBirthdays = () => api.get('/birthdays/hidden').then(rows => {
+    hiddenWrap.innerHTML = '';
+    if (!Array.isArray(rows) || !rows.length) return;
+    hiddenWrap.innerHTML = `<div class="panel-desc" style="margin:0 0 4px">${escHtml(t('bday_hidden_title'))}</div>`;
+    rows.forEach(r => {
+      const el = document.createElement('div');
+      el.className = 'bday-hidden-row';
+      const d = new Date(r.start + 'T12:00:00').toLocaleDateString(getLocale(), { day: 'numeric', month: 'long' });
+      const why = t(r.reason === 'contact_readonly' ? 'bday_reason_contact_readonly' : 'bday_reason_hidden');
+      el.innerHTML = `<div><b>${escHtml(r.title)}</b><span>${escHtml(d)} · ${escHtml(why)}</span></div>
+        <button class="btn btn-ghost btn-sm">${escHtml(t('bday_show_again'))}</button>`;
+      el.querySelector('button').onclick = async () => {
+        try {
+          await api.post(`/birthdays/${encodeURIComponent(r.uid)}/action`, { action: 'restore' });
+          renderHiddenBirthdays();
+          fetchAndRender(true);
+        } catch (e) { showToast(e.message, true); }
+      };
+      hiddenWrap.appendChild(el);
+    });
+    const hint = document.createElement('div');
+    hint.className = 'form-hint';
+    hint.textContent = t('bday_hidden_hint');
+    hiddenWrap.appendChild(hint);
+  }).catch(() => {});
+  renderHiddenBirthdays();
   // Which devices contribute birthdays (from Contacts sync).
   api.get('/birthdays/devices').then(devs => {
     if (!Array.isArray(devs) || !devs.length) return;
@@ -4387,6 +4429,162 @@ function renderBirthdaySettings() {
       devicesWrap.appendChild(rowEl);
     });
   }).catch(() => {});
+}
+
+// ── Contact birthdays: own popup, date change, remove with a reason ───────
+// A birthday from the address book returns on every sync, so it is never
+// edited or deleted like an event. The server stores the choice; the device it
+// came from carries it out (see backend/routers/birthdays_router.py).
+let bdayDevicesPromise = null;
+function bdayDeviceName(ev) {
+  if (!bdayDevicesPromise) bdayDevicesPromise = api.get('/birthdays/devices').catch(() => []);
+  return bdayDevicesPromise.then(devs => {
+    const d = (devs || []).find(x => x.device_id === ev.birthday_device_id);
+    return d ? d.device_name : t('bday_some_device');
+  });
+}
+
+function bdayCalendarOf(ev) {
+  const id = parseInt(String(ev.calendar_id || '').replace('local-', ''), 10);
+  return (state.localCalendars || []).find(c => c.id === id) || null;
+}
+
+function bdayNotifyText(cal) {
+  const n = cal ? cal.birthday_notify_days_before : null;
+  if (n == null) return t('birthday_notify_off');
+  if (n === 0) return t('birthday_notify_same_day');
+  if (n === 1) return t('birthday_notify_one_day');
+  return t('birthday_notify_days', { n });
+}
+
+async function bdayAction(ev, body) {
+  await api.post(`/birthdays/${encodeURIComponent(ev.id)}/action`, body);
+  document.getElementById('popup-event').classList.add('hidden');
+  fetchAndRender(true);
+}
+
+/** Fills the popup for a contact birthday; returns false for any other event. */
+function renderBirthdayPopup(ev, popup) {
+  const box = document.getElementById('popup-bday');
+  const isBday = ev.is_birthday && ev.birthday_source === 'contact';
+  popup.classList.toggle('is-bday', !!isBday);
+  box.classList.toggle('hidden', !isBday);
+  if (!isBday) { box.innerHTML = ''; return false; }
+
+  const st = ev.birthday_state || null;
+  const occ = new Date(ev.start);
+  const age = ev.birth_year ? occ.getFullYear() - ev.birth_year : null;
+  const day = occ.toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'short' });
+  const sub = st === 'memorial' ? `${t('bday_memorial')} · ${day}`
+    : (age != null && age >= 0 ? `${t('bday_turns', { n: age })} · ${day}` : day);
+  const born = new Date(ev.birth_year || 2000, occ.getMonth(), occ.getDate())
+    .toLocaleDateString(getLocale(), ev.birth_year ? { day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'long' });
+  const initials = (ev.title || '?').split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+  const icon = d => `<svg class="popup-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const pending = st === 'remove' || st === 'set_date';
+
+  document.getElementById('popup-calendar').textContent = t('bday_label');
+  box.innerHTML = `
+    <div class="bday-hero ${st === 'remove' ? 'is-pending' : ''}">
+      <div class="bday-avatar">${escHtml(initials)}</div>
+      <div><div class="bday-name">${escHtml(ev.title)}</div><div class="bday-sub">${escHtml(sub)}</div></div>
+    </div>
+    ${pending ? `<div class="bday-banner"><b>${t(st === 'remove' ? 'bday_pending_remove_title' : 'bday_pending_date_title')}</b><span class="bday-banner-text"></span></div>` : ''}
+    <div class="bday-rows">
+      <div class="popup-row">${icon('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')}
+        <span class="popup-when"><span>${escHtml(born)}</span><span>${t(ev.birth_year ? 'bday_born' : 'bday_born_noyear')}</span></span></div>
+      <div class="popup-row">${icon('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>')}
+        <span class="popup-when"><span>${escHtml(t('bday_contact', { name: ev.title }))}</span><span class="bday-device"></span></span></div>
+      ${st === 'memorial' ? '' : `<div class="popup-row">${icon('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/>')}
+        <span>${escHtml(bdayNotifyText(bdayCalendarOf(ev)))}</span></div>`}
+    </div>
+    <div class="bday-note">${escHtml(t('bday_lock_note'))}</div>
+    <div class="bday-actions">${pending
+      ? `<button class="btn btn-ghost" data-bday="undo">${t('bday_undo')}</button>`
+      : `<button class="btn btn-ghost" data-bday="date">${t('bday_change_date')}</button>
+         <button class="btn btn-danger" data-bday="remove">${t('bday_remove')}</button>`}</div>`;
+
+  bdayDeviceName(ev).then(name => {
+    const dev = box.querySelector('.bday-device');
+    if (dev) dev.textContent = t('bday_from_device', { device: name });
+    const ban = box.querySelector('.bday-banner-text');
+    if (ban) ban.textContent = t(st === 'remove' ? 'bday_pending_remove' : 'bday_pending_date', { device: name });
+  });
+  const on = (k, fn) => { const b = box.querySelector(`[data-bday="${k}"]`); if (b) b.onclick = fn; };
+  on('undo', () => bdayAction(ev, { action: 'undo' }).catch(e => showToast(e.message, true)));
+  on('date', () => { popup.classList.add('hidden'); openBirthdayDateModal(ev); });
+  on('remove', () => { popup.classList.add('hidden'); openBirthdayRemoveModal(ev); });
+  return true;
+}
+
+/** Small self-removing dialog in the app's modal style. */
+function bdayDialog(title, bodyHtml, buttons) {
+  const ov = document.createElement('div');
+  ov.className = 'modal-overlay';
+  ov.innerHTML = `<div class="modal-card" style="max-width:440px">
+      <div class="modal-header"><h3>${escHtml(title)}</h3><button class="icon-btn modal-close" data-x>&times;</button></div>
+      <div class="modal-body">${bodyHtml}</div>
+      <div class="modal-footer"><div style="flex:1"></div>${buttons}</div></div>`;
+  const close = () => ov.remove();
+  ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-x]')) close(); });
+  document.body.appendChild(ov);
+  return { el: ov, close };
+}
+
+function openBirthdayDateModal(ev) {
+  const occ = new Date(ev.start);
+  const months = t('months');
+  const days = Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}" ${i + 1 === occ.getDate() ? 'selected' : ''}>${i + 1}</option>`).join('');
+  const mons = months.map((m, i) => `<option value="${i + 1}" ${i === occ.getMonth() ? 'selected' : ''}>${escHtml(m)}</option>`).join('');
+  const dlg = bdayDialog(t('bday_date_title'), `
+    <div class="bday-locked">${escHtml(ev.title)}<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+    <div class="form-row" style="margin-top:12px">
+      <select id="bday-d" style="width:80px">${days}</select>
+      <select id="bday-m" style="flex:1">${mons}</select>
+      <input id="bday-y" type="number" min="1900" max="2100" placeholder="${escHtml(t('birthday_year_ph'))}" value="${ev.birth_year || ''}" style="width:96px" />
+    </div>
+    <div class="bday-hint bday-date-hint"></div>`,
+    `<button class="btn btn-ghost" data-x>${t('cancel')}</button><button class="btn btn-primary" data-save>${t('save')}</button>`);
+  bdayDeviceName(ev).then(n => { dlg.el.querySelector('.bday-date-hint').textContent = t('bday_date_hint', { device: n }); });
+  dlg.el.querySelector('[data-save]').onclick = async () => {
+    const y = parseInt(dlg.el.querySelector('#bday-y').value, 10);
+    try {
+      await bdayAction(ev, {
+        action: 'set_date',
+        day: parseInt(dlg.el.querySelector('#bday-d').value, 10),
+        month: parseInt(dlg.el.querySelector('#bday-m').value, 10),
+        year: Number.isFinite(y) ? y : null,
+      });
+      dlg.close();
+      showToast(t('bday_saved'));
+    } catch (e) { showToast(e.message, true); }
+  };
+}
+
+function openBirthdayRemoveModal(ev) {
+  const cal = bdayCalendarOf(ev);
+  const opt = (k, title, sub) => `<button type="button" class="bday-opt" data-r="${k}"><b>${escHtml(title)}</b><span>${escHtml(sub)}</span></button>`;
+  const dlg = bdayDialog(t('bday_reason_title'), `
+    <div class="bday-opts">
+      ${opt('deceased', t('bday_reason_deceased'), t('bday_reason_deceased_sub'))}
+      <div class="bday-sub-actions hidden">
+        <button class="btn btn-primary btn-sm" data-memorial>${t('bday_keep_memorial')}</button>
+        <button class="btn btn-ghost btn-sm" data-full>${t('bday_remove_fully')}</button>
+      </div>
+      ${opt('no_contact', t('bday_reason_no_contact'), t(cal && cal.birthday_delete_in_contact ? 'bday_sub_delete' : 'bday_sub_hide'))}
+      ${opt('wrong_date', t('bday_reason_wrong_date'), t('bday_reason_wrong_date_sub'))}
+    </div>
+    <div class="bday-hint">${escHtml(t('bday_contact_kept'))}</div>`,
+    `<button class="btn btn-ghost" data-x>${t('cancel')}</button>`);
+  const run = body => bdayAction(ev, body).then(dlg.close).catch(e => showToast(e.message, true));
+  dlg.el.querySelector('[data-r="deceased"]').onclick = e => {
+    e.currentTarget.classList.add('active');
+    dlg.el.querySelector('.bday-sub-actions').classList.remove('hidden');
+  };
+  dlg.el.querySelector('[data-memorial]').onclick = () => run({ action: 'memorial' });
+  dlg.el.querySelector('[data-full]').onclick = () => run({ action: 'remove', reason: 'deceased' });
+  dlg.el.querySelector('[data-r="no_contact"]').onclick = () => run({ action: 'remove', reason: 'no_contact' });
+  dlg.el.querySelector('[data-r="wrong_date"]').onclick = () => { dlg.close(); openBirthdayDateModal(ev); };
 }
 
 function renderHiddenCalendars() {
