@@ -2,7 +2,6 @@ import SwiftUI
 
 struct SettingsView: View {
     let api: CalendarrAPI
-    @AppStorage("liquidGlass")       private var liquidGlass = false
     @AppStorage("hideMenuButton")    private var hideMenuButton = false
     @AppStorage("cacheMonths")       private var cacheMonths = 3
     @AppStorage("appLanguage")       private var appLang = "system"
@@ -463,18 +462,6 @@ struct SettingsView: View {
                 Text(L10n.t("settings.linecontrast.normal", appLang)).tag(3)
                 Text(L10n.t("settings.linecontrast.strong", appLang)).tag(4)
             }
-            Toggle(isOn: $liquidGlass) {
-                Label {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L10n.t("settings.liquidglass", appLang))
-                        Text(L10n.t("settings.liquidglass.desc", appLang))
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                } icon: {
-                    Image(systemName: "sparkles").foregroundStyle(.blue)
-                }
-            }
-            .tint(Color.accentColor)
             HStack(spacing: 12) {
                 Text(L10n.t("settings.color.surface", appLang))
                 Spacer()

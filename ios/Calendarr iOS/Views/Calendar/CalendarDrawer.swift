@@ -7,7 +7,6 @@ struct CalendarDrawer: View {
     let store: CalendarStore
     let groups: [CalGroup]
     let onSwitchGroup: (CalGroup?) -> Void
-    let onSelectView: (CalViewType) -> Void
     let onOpenMenu: () -> Void
     let onSync: () -> Void
     let onClose: () -> Void
@@ -18,8 +17,6 @@ struct CalendarDrawer: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            Divider()
-            viewSwitcher
             if !groups.isEmpty {
                 Divider()
                 groupSwitcher
@@ -70,30 +67,6 @@ struct CalendarDrawer: View {
         }
         .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 16)
     }
-
-    // MARK: – View switcher
-
-    private var viewSwitcher: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(CalViewType.allCases, id: \.self) { vt in
-                    let selected = store.viewType == vt
-                    Button { onSelectView(vt) } label: {
-                        Label(vt.label(appLang), systemImage: vt.systemImage)
-                            .font(.caption.weight(.medium))
-                            .padding(.horizontal, 12).padding(.vertical, 7)
-                            .background(selected ? Color.accentColor : Color(.secondarySystemBackground))
-                            .foregroundStyle(selected ? .white : .primary)
-                            .clipShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 16).padding(.vertical, 13)
-        }
-    }
-
-    // MARK: – Group switcher
 
     private var groupSwitcher: some View {
         ScrollView(.horizontal, showsIndicators: false) {

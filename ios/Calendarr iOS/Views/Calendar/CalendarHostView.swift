@@ -15,7 +15,6 @@ struct CalendarHostView: View {
     let api: CalendarrAPI
     @Binding var showMenu: Bool
 
-    @AppStorage("liquidGlass") private var liquidGlass = false
     @AppStorage("cacheMonths") private var cacheMonths = 3
     @AppStorage("appLanguage") private var appLang = "system"
     @AppStorage("backgroundColor") private var bgHex = "#000000"
@@ -52,9 +51,7 @@ struct CalendarHostView: View {
 
     var body: some View {
         ZStack(alignment: .leading) {
-            Group {
-                if liquidGlass { glassVariant } else { flatVariant }
-            }
+            calendarBody
             // Dim scrim behind the open drawer.
             if showDrawer {
                 Color.black.opacity(0.35)
@@ -66,7 +63,6 @@ struct CalendarHostView: View {
             CalendarDrawer(
                 api: api, store: store, groups: groups,
                 onSwitchGroup: { g in closeDrawer(); switchGroup(g) },
-                onSelectView: { vt in store.viewType = vt; closeDrawer() },
                 onOpenMenu: { closeDrawer(); showMenu = true },
                 onSync: { closeDrawer(); Task { await syncFromServer(force: true) } },
                 onClose: { closeDrawer() }
@@ -134,9 +130,9 @@ struct CalendarHostView: View {
         }
     }
 
-    // MARK: – Flat variant
+    // MARK: – Calendar body
 
-    private var flatVariant: some View {
+    private var calendarBody: some View {
         VStack(spacing: 0) {
             topBar
             groupBanner
@@ -172,76 +168,8 @@ struct CalendarHostView: View {
         }
     }
 
-    // MARK: – Liquid Glass variant
+    // MARK: – Top bar
 
-    private var glassVariant: some View {
-        // Real iOS-26 Liquid Glass: the system NavigationStack toolbar renders the
-        // glass bar (buttons). The month TITLE is NOT placed in the toolbar — the
-        // system title silently fails to refresh on month change on iOS 26 — but
-        // as a normal inline Text in a top safe-area inset just below the glass
-        // bar, where it updates reliably (same mechanism as the flat variant).
-        NavigationStack {
-            calendarContent
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(hex: bgHex))
-                .overlay(alignment: .top) {
-                    loadingIndicator.padding(.top, 12)
-                }
-                .animation(.easeInOut(duration: 0.2), value: store.isLoading || store.isCachingBackground)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .navigationBarLeading) {
-                        HStack(spacing: 2) {
-                            if !hideMenuButton { menuButton }
-                            Button { store.navigatePrev() } label: { Image(systemName: "chevron.left") }
-                            Button { store.navigateNext() } label: { Image(systemName: "chevron.right") }
-                        }
-                    }
-                    ToolbarItem(placement: .navigationBarTrailing) {
-                        Button(L10n.t("nav.today", appLang)) { store.moveToToday() }.font(.callout)
-                    }
-                }
-                .safeAreaInset(edge: .top, spacing: 0) {
-                    VStack(spacing: 0) {
-                        Text(titleString)
-                            .font(.headline)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 6)
-                            .background(.bar)
-                        groupBanner
-                        errorBanner
-                    }
-                }
-        }
-        .overlay(alignment: .bottomTrailing) { glassFAB }
-        .modifier(calendarSheets)
-        .task { await startup() }
-        .onChange(of: store.currentDate) { _, _ in Task { await onNavigate() } }
-        .onChange(of: store.viewType)    { _, _ in Task { await onNavigate() } }
-        .onChange(of: cacheMonths)       { _, _ in Task { await recache() } }
-        .onChange(of: store.visibleMonth) { _, new in Task { await ensureLoaded(around: new) } }
-        .onChange(of: scenePhase)        { _, phase in if phase == .active { Task { await syncFromServer() } } }
-        .onReceive(NotificationCenter.default.publisher(for: .banishedCalendarsChanged)) { _ in
-            store.syncBanishedFromDefaults()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .settingsDidChange)) { _ in
-            applyServerDrivenSettings(initial: false)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .manualSyncRequested)) { _ in
-            Task { await forceReload() }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .rescheduleReminders)) { _ in
-            store.rescheduleNotifications()
-        }
-    }
-
-    // MARK: – Top bar (flat mode)
-
-    /// Shared bar contents (chevrons / today / title / group / view / filter / menu).
-    /// Used by both the flat and the glass top bar so the inline title — which
-    /// updates reliably on month change — is identical in both modes.
     /// Top bar: the hamburger on the left, "Today" and the view dropdown on the
     /// right. No gear here and no bottom tab bar — navigation lives in the side
     /// menu (docs/REDESIGN-APPS.md, "Handy"). The period title is NOT in this
@@ -486,7 +414,7 @@ struct CalendarHostView: View {
         }
     }
 
-    /// Standard solid FAB (flat mode)
+    /// The "new event" button, bottom right.
     private var solidFAB: some View {
         Button {
             editorContext = .create(.now)
@@ -502,28 +430,6 @@ struct CalendarHostView: View {
         .accessibilityLabel(L10n.t("event.new_title", appLang))
         .contextMenu { fabMenu }
         .padding(.trailing, 20).padding(.bottom, 20)
-    }
-
-    /// Liquid Glass FAB (iOS 26) with glass effect; falls back to solid on older OS
-    @ViewBuilder
-    private var glassFAB: some View {
-        if #available(iOS 26, *) {
-            Button {
-                editorContext = .create(.now)
-            } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(.primary)
-                    .frame(width: 56, height: 56)
-            }
-            .buttonStyle(.plain)
-            .glassEffect(in: Circle())
-            .accessibilityLabel(L10n.t("event.new_title", appLang))
-            .contextMenu { fabMenu }
-            .padding(.trailing, 20).padding(.bottom, 20)
-        } else {
-            solidFAB
-        }
     }
 
     // MARK: – Sheets modifier

@@ -83,9 +83,6 @@ private let strings: [String: [String: String]] = [
 
         // Settings – sections
         "settings.appdesign": "App-Design",
-        "settings.liquidglass": "Liquid Glass",
-        "settings.liquidglass.desc": "Verwendet die neue iOS\u{202F}26 Glasoptik mit transparenter Navigationsleiste",
-        "settings.liquidglass.footer": "Änderung wirkt sofort – kein Neustart nötig.",
         "settings.sync": "Einstellungen synchronisieren",
         "settings.sync.desc": "Darstellung mit dem Server abgleichen",
         "settings.sync.footer": "Wenn aktiv, werden Farben, Kontraste und Stundenhöhe mit dem Server abgeglichen (der Server hat Vorrang). Ansicht, erster Wochentag und das Ausgrauen vergangener Termine werden immer synchronisiert – auch wenn der Schalter aus ist.",
@@ -522,9 +519,6 @@ private let strings: [String: [String: String]] = [
         "settings.saved": "Saved",
 
         "settings.appdesign": "App design",
-        "settings.liquidglass": "Liquid Glass",
-        "settings.liquidglass.desc": "Uses the new iOS\u{202F}26 glass look with a translucent navigation bar",
-        "settings.liquidglass.footer": "Takes effect immediately – no restart required.",
         "settings.sync": "Sync settings",
         "settings.sync.desc": "Keep appearance in sync with the server",
         "settings.sync.footer": "When on, colors, contrasts and hour height sync with the server (the server wins). View, first weekday and dimming past events always sync – even when the switch is off.",
