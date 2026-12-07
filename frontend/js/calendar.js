@@ -2018,7 +2018,7 @@ function openNewEventModal(date) {
   state.editingEvent = null;
   state.selectedEventColor = '';
 
-  document.getElementById('modal-event-title-label').textContent = 'Termin erstellen';
+  document.getElementById('modal-event-title-label').textContent = t('event_create_title');
   document.getElementById('ev-title').value = '';
   document.getElementById('ev-location').value = '';
   closeLocSuggestions();
@@ -2054,7 +2054,7 @@ function openCopyEditModal(ev, targetCal) {
   state.editingEvent = null;
   state.selectedEventColor = ev.color || '';
 
-  document.getElementById('modal-event-title-label').textContent = 'Termin erstellen';
+  document.getElementById('modal-event-title-label').textContent = t('event_create_title');
   document.getElementById('ev-title').value       = ev.title || '';
   document.getElementById('ev-location').value    = ev.location || '';
   document.getElementById('ev-description').value = ev.description || '';
@@ -2095,7 +2095,7 @@ function openEditEventModal(ev) {
   state.editingEvent = ev;
   state.selectedEventColor = ev.color || '';
 
-  document.getElementById('modal-event-title-label').textContent = 'Termin bearbeiten';
+  document.getElementById('modal-event-title-label').textContent = t('event_edit_title');
   document.getElementById('ev-title').value       = ev.title;
   document.getElementById('ev-location').value    = ev.location || '';
   document.getElementById('ev-description').value = ev.description || '';

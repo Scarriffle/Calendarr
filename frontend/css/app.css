@@ -1349,6 +1349,24 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
   display: flex; align-items: center; justify-content: center;
   padding: 16px;
 }
+/* Opening animation for every dialog. A modal is a persistent element that is
+   only un-hidden, and going from display:none to shown restarts a CSS
+   animation on its own — so this needs no JS and covers all of them at once.
+   Same timing as the event popup, so dialogs and the popup feel alike. */
+.modal-overlay { animation: overlayIn .15s ease-out; }
+.modal-card    { animation: modalIn .16s cubic-bezier(.2,.9,.25,1); }
+@keyframes overlayIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(8px) scale(.96); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal-overlay, .modal-card { animation: none; }
+}
+
 .modal-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-float);
