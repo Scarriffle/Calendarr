@@ -27,6 +27,14 @@ Alte Views erst löschen, wenn der Ersatz läuft.
 - **Kein Sonne/Mond-Knopf** in den Apps (nur im Web).
 - **Keine sichtbaren Scrollleisten**, nur der dünne Plattform-Indikator beim Scrollen.
 
+## Offline-Speicher (alle Apps)
+
+Heute hält keine App die Termine auf dem Gerät: iOS (auch iPad/Mac Catalyst) nur im
+Arbeitsspeicher, Android gar nicht. Neu: jede App speichert die geladenen Termine und
+Kalender auf dem Gerät, zeigt sie sofort beim Start und offline an und gleicht im
+Hintergrund ab. Gilt ausdrücklich auch für iPad und Mac, sonst bringt die App dort
+nichts gegenüber dem Web.
+
 ## Handy
 
 1. **Kopfzeile:** ☰ links · rechts „Heute“ und das Ansichts-**Dropdown** (aktuelle Ansicht +
