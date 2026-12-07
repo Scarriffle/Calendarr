@@ -11,7 +11,12 @@ struct EventEditorSheet: View {
     let onSaved: () async -> Void
 
     @Environment(\.dismiss) var dismiss
-    @AppStorage("appLanguage") private var appLang = "system"
+    @AppStorage("appLanguage")     private var appLang = "system"
+    @AppStorage("backgroundColor") private var bgHex = ""
+    @AppStorage("textColor")       private var textHex = ""
+    @AppStorage("lineColor")       private var lineHex = ""
+    @AppStorage("primaryColor")    private var primaryHex = ""
+    @AppStorage("textContrast")    private var textContrast = 3
     @AppStorage("defaultReminderMinutes") private var defaultReminderMinutes = -1
     @AppStorage("defaultEventDurationMinutes") private var defaultEventDurationMinutes = 60
     @State private var title = ""
@@ -51,6 +56,10 @@ struct EventEditorSheet: View {
     @State private var showFileImporter = false
     @State private var error = ""
 
+    private var textColor: Color { themeColor(textHex, Theme.dark.text) }
+    private var mutedColor: Color { textColor.opacity(secondaryTextOpacity(textContrast)) }
+    private var accentColor: Color { themeColor(primaryHex, Theme.dark.accent) }
+
     private var isEditing: Bool { editingEvent != nil }
     private var isCopying: Bool { copyFrom != nil && editingEvent == nil }
 
@@ -79,190 +88,36 @@ struct EventEditorSheet: View {
         return store.reminderDisabledKeys.contains(key)
     }
 
+    // Cards from top to bottom, as REDESIGN-APPS.md lays the editor out. Own
+    // header instead of a navigation bar; the date and time pickers stay
+    // system-drawn, which DESIGN.md explicitly allows.
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    TextField(L10n.t("event.title_placeholder", appLang), text: $title)
-                        .font(.body.weight(.medium))
-                }
-
-                Section {
-                    Toggle(L10n.t("event.allday", appLang), isOn: $isAllDay.animation())
-                        .tint(Color.accentColor)
-
-                    if isAllDay {
-                        DatePicker(L10n.t("event.start", appLang), selection: $startDate, displayedComponents: .date)
-                        DatePicker(L10n.t("event.end",   appLang), selection: $endDate,   displayedComponents: .date)
-                    } else {
-                        DatePicker(L10n.t("event.start", appLang), selection: $startDate)
-                        DatePicker(L10n.t("event.end",   appLang), selection: $endDate)
+        VStack(spacing: 0) {
+            header
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.Space.lg) {
+                    titleCard
+                    whenCard
+                    calendarCard
+                    if selectedCal?.source == "local" {
+                        privateCard
+                        reminderCard
+                    }
+                    placeCard
+                    if selectedCal?.source == "local" { attachmentCard }
+                    colorCard
+                    if !error.isEmpty {
+                        Text(error)
+                            .font(Theme.font(Theme.TypeSize.body))
+                            .foregroundStyle(.red)
                     }
                 }
-
-                Section {
-                    TextField(L10n.t("event.location", appLang), text: $location)
-                        .textInputAutocapitalization(.words)
-                        .autocorrectionDisabled()
-                        .onChange(of: location) { _, newValue in
-                            scheduleLocationLookup(newValue)
-                        }
-                    ForEach(locationSuggestions) { suggestion in
-                        Button {
-                            locationTask?.cancel()
-                            settledLocation = suggestion.label
-                            location = suggestion.label
-                            locationSuggestions = []
-                        } label: {
-                            Label(suggestion.label, systemImage: "mappin.and.ellipse")
-                                .font(.callout)
-                                .foregroundStyle(.primary)
-                        }
-                    }
-                    if locationLookupFailed {
-                        Label(L10n.t("event.location_failed", appLang), systemImage: "exclamationmark.triangle")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                    TextField(L10n.t("event.description", appLang), text: $notes, axis: .vertical)
-                        .lineLimit(3...6)
-                }
-
-                Section(L10n.t("event.calendar_section", appLang)) {
-                    if store.writableCalendars.isEmpty {
-                        Text(L10n.t("event.no_writable", appLang))
-                            .foregroundStyle(.secondary)
-                            .font(.callout)
-                    }
-                    sourceErrorRows
-                    if !store.writableCalendars.isEmpty {
-                        Picker(L10n.t("event.calendar_picker", appLang), selection: $selectedCalendarId) {
-                            ForEach(store.writableCalendars) { cal in
-                                HStack {
-                                    Circle()
-                                        .fill(Color(hex: cal.color))
-                                        .frame(width: 10, height: 10)
-                                    Text(cal.name)
-                                }
-                                .tag(cal.id)
-                            }
-                        }
-                    }
-                }
-
-                if selectedCal?.source == "local" {
-                    Section {
-                        Toggle(L10n.t("event.private", appLang), isOn: $isPrivate)
-                            .tint(Color.accentColor)
-                    }
-
-                    Section {
-                        ForEach($reminders) { $row in
-                            ReminderEditRow(minutes: $row.minutes, appLang: appLang)
-                        }
-                        .onDelete { reminders.remove(atOffsets: $0) }
-                        Button {
-                            let used = Set(reminders.map(\.minutes))
-                            let next = ReminderOptions.presets.first { !used.contains($0) }
-                                ?? ReminderOptions.customDefault
-                            reminders.append(ReminderDraft(minutes: next))
-                        } label: {
-                            Label(ReminderOptions.addLabel(appLang), systemImage: "bell.badge.plus")
-                        }
-                    } header: {
-                        Text(ReminderOptions.sectionTitle(appLang))
-                    } footer: {
-                        if remindersDisabled {
-                            Text(ReminderOptions.disabledNote(appLang)).foregroundStyle(.orange)
-                        }
-                    }
-                    .disabled(remindersDisabled)
-
-                    Section {
-                        ForEach(existingAttachments.filter { !removedAttachmentIds.contains($0.id) }) { att in
-                            HStack {
-                                Image(systemName: att.symbolName).foregroundStyle(.secondary)
-                                Text(att.filename).lineLimit(1).truncationMode(.middle)
-                                Spacer()
-                                Text(att.displaySize).font(.caption).foregroundStyle(.secondary)
-                                Button(role: .destructive) {
-                                    removedAttachmentIds.insert(att.id)
-                                } label: {
-                                    Image(systemName: "xmark.circle.fill")
-                                }
-                                .buttonStyle(.borderless)
-                            }
-                        }
-                        ForEach(stagedFiles, id: \.self) { url in
-                            HStack {
-                                Image(systemName: "doc.badge.plus").foregroundStyle(Color.accentColor)
-                                Text(url.lastPathComponent).lineLimit(1).truncationMode(.middle)
-                                Spacer()
-                                Button(role: .destructive) {
-                                    stagedFiles.removeAll { $0 == url }
-                                } label: {
-                                    Image(systemName: "xmark.circle.fill")
-                                }
-                                .buttonStyle(.borderless)
-                            }
-                        }
-                        Button {
-                            showFileImporter = true
-                        } label: {
-                            Label(L10n.t("event.attachment_add", appLang), systemImage: "paperclip")
-                        }
-                        .disabled(attachmentSlotsUsed >= 10)
-                    } header: {
-                        Text(L10n.t("event.attachments", appLang))
-                    } footer: {
-                        Text(L10n.t("event.attachment_hint", appLang))
-                    }
-                }
-
-                Section(L10n.t("event.color_section", appLang)) {
-                    HStack {
-                        Text(L10n.t("event.color", appLang))
-                        Spacer()
-                        ColorPicker("", selection: Binding(
-                            get: { Color(hex: color.isEmpty ? (selectedCal?.color ?? "#4285f4") : color) },
-                            set: { color = $0.toHex() }
-                        ), supportsOpacity: false)
-                        .labelsHidden()
-                        if !color.isEmpty {
-                            Button(L10n.t("event.reset_color", appLang)) { color = "" }
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-
-                if !error.isEmpty {
-                    Section {
-                        Text(error).foregroundStyle(.red)
-                    }
-                }
+                .padding(Theme.Space.lg)
             }
-            .navigationTitle(
-                isEditing  ? L10n.t("event.edit_title",  appLang) :
-                isCopying  ? L10n.t("event.copy_title",  appLang) :
-                             L10n.t("event.new_title",   appLang)
-            )
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(L10n.t("common.cancel", appLang)) { dismiss() }
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    Button(isEditing
-                           ? L10n.t("event.save", appLang)
-                           : L10n.t("event.add",  appLang)) {
-                        Task { await save() }
-                    }
-                    .bold()
-                    .disabled(title.isEmpty || selectedCalendarId.isEmpty || isSaving)
-                }
-            }
+            .scrollIndicators(.hidden)
         }
+        .background(themeColor(bgHex, Theme.dark.bg).ignoresSafeArea())
+        .tint(accentColor)
         .onAppear { setup() }
         .task { await loadExistingAttachments() }
         .fileImporter(isPresented: $showFileImporter,
@@ -278,6 +133,256 @@ struct EventEditorSheet: View {
             let duration = endDate.timeIntervalSince(oldStart)
             let minDuration: TimeInterval = isAllDay ? 86400 : 3600
             endDate = newStart.addingTimeInterval(max(duration, minDuration))
+        }
+    }
+
+    // MARK: – Chrome
+
+    private var screenTitle: String {
+        isEditing ? L10n.t("event.edit_title", appLang) :
+        isCopying ? L10n.t("event.copy_title", appLang) :
+                    L10n.t("event.new_title",  appLang)
+    }
+
+    private var header: some View {
+        HStack(spacing: Theme.Space.md) {
+            Button(L10n.t("common.cancel", appLang)) { dismiss() }
+                .font(Theme.font(Theme.TypeSize.bodyLarge))
+                .foregroundStyle(accentColor)
+            Spacer(minLength: 0)
+            Text(screenTitle)
+                .font(Theme.font(Theme.TypeSize.bodyLarge, .semibold))
+                .foregroundStyle(textColor)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            Button(isEditing ? L10n.t("event.save", appLang) : L10n.t("event.add", appLang)) {
+                Task { await save() }
+            }
+            .font(Theme.font(Theme.TypeSize.bodyLarge, .bold))
+            .foregroundStyle(canSave ? accentColor : mutedColor)
+            .disabled(!canSave)
+        }
+        .padding(.horizontal, Theme.Space.lg)
+        .padding(.vertical, Theme.Space.md)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(themeColor(lineHex, Theme.dark.line)).frame(height: 0.5)
+        }
+    }
+
+    private var canSave: Bool { !title.isEmpty && !selectedCalendarId.isEmpty && !isSaving }
+
+    // MARK: – Cards
+
+    private var titleCard: some View {
+        ThemeCard {
+            TextField(L10n.t("event.title_placeholder", appLang), text: $title)
+                .font(Theme.font(Theme.TypeSize.title, .semibold))
+                .foregroundStyle(textColor)
+        }
+    }
+
+    private var whenCard: some View {
+        ThemeCard {
+            Toggle(L10n.t("event.allday", appLang), isOn: $isAllDay.animation())
+                .font(Theme.font(Theme.TypeSize.bodyLarge))
+                .foregroundStyle(textColor)
+                .tint(accentColor)
+            Divider().overlay(themeColor(lineHex, Theme.dark.line))
+            // Both ends carry their own date, so an event can run over midnight
+            // or across days.
+            DatePicker(L10n.t("event.start", appLang), selection: $startDate,
+                       displayedComponents: isAllDay ? .date : [.date, .hourAndMinute])
+                .font(Theme.font(Theme.TypeSize.bodyLarge))
+                .foregroundStyle(textColor)
+            DatePicker(L10n.t("event.end", appLang), selection: $endDate,
+                       displayedComponents: isAllDay ? .date : [.date, .hourAndMinute])
+                .font(Theme.font(Theme.TypeSize.bodyLarge))
+                .foregroundStyle(textColor)
+        }
+    }
+
+    private var calendarCard: some View {
+        ThemeCard(spacing: Theme.Space.sm) {
+            ThemeFieldLabel(text: L10n.t("event.calendar_section", appLang))
+            if store.writableCalendars.isEmpty {
+                Text(L10n.t("event.no_writable", appLang))
+                    .font(Theme.font(Theme.TypeSize.body))
+                    .foregroundStyle(mutedColor)
+            } else {
+                ScrollView(.horizontal) {
+                    HStack(spacing: Theme.Space.sm) {
+                        ForEach(store.writableCalendars) { cal in
+                            CalendarBadge(name: cal.name,
+                                          color: Color(hex: cal.color),
+                                          selected: cal.id == selectedCalendarId) {
+                                selectedCalendarId = cal.id
+                            }
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden)
+                .foregroundStyle(textColor)
+            }
+            sourceErrorRows
+        }
+    }
+
+    private var privateCard: some View {
+        ThemeCard {
+            Toggle(L10n.t("event.private", appLang), isOn: $isPrivate)
+                .font(Theme.font(Theme.TypeSize.bodyLarge))
+                .foregroundStyle(textColor)
+                .tint(accentColor)
+        }
+    }
+
+    private var reminderCard: some View {
+        ThemeCard(spacing: Theme.Space.sm) {
+            ThemeFieldLabel(text: ReminderOptions.sectionTitle(appLang))
+            // No swipe-to-delete outside a List, so every row carries its own
+            // remove button.
+            ForEach($reminders) { $row in
+                HStack(spacing: Theme.Space.sm) {
+                    ReminderEditRow(minutes: $row.minutes, appLang: appLang)
+                    Spacer(minLength: 0)
+                    Button {
+                        reminders.removeAll { $0.id == row.id }
+                    } label: {
+                        Image(systemName: "minus.circle.fill")
+                            .foregroundStyle(.red)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L10n.t("common.delete", appLang))
+                }
+            }
+            Button {
+                let used = Set(reminders.map(\.minutes))
+                let next = ReminderOptions.presets.first { !used.contains($0) }
+                    ?? ReminderOptions.customDefault
+                reminders.append(ReminderDraft(minutes: next))
+            } label: {
+                Label(ReminderOptions.addLabel(appLang), systemImage: "bell.badge.plus")
+                    .font(Theme.font(Theme.TypeSize.body, .medium))
+                    .foregroundStyle(accentColor)
+            }
+            .buttonStyle(.plain)
+            if remindersDisabled {
+                Text(ReminderOptions.disabledNote(appLang))
+                    .font(Theme.font(Theme.TypeSize.caption))
+                    .foregroundStyle(.orange)
+            }
+        }
+        .foregroundStyle(textColor)
+        .disabled(remindersDisabled)
+    }
+
+    private var placeCard: some View {
+        ThemeCard(spacing: Theme.Space.sm) {
+            ThemeFieldLabel(text: L10n.t("event.location", appLang))
+            TextField(L10n.t("event.location", appLang), text: $location)
+                .textInputAutocapitalization(.words)
+                .autocorrectionDisabled()
+                .font(Theme.font(Theme.TypeSize.body))
+                .themeField()
+                .onChange(of: location) { _, newValue in
+                    scheduleLocationLookup(newValue)
+                }
+            ForEach(locationSuggestions) { suggestion in
+                Button {
+                    locationTask?.cancel()
+                    settledLocation = suggestion.label
+                    location = suggestion.label
+                    locationSuggestions = []
+                } label: {
+                    Label(suggestion.label, systemImage: "mappin.and.ellipse")
+                        .font(Theme.font(Theme.TypeSize.body))
+                        .foregroundStyle(textColor)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+            }
+            if locationLookupFailed {
+                Label(L10n.t("event.location_failed", appLang), systemImage: "exclamationmark.triangle")
+                    .font(Theme.font(Theme.TypeSize.caption))
+                    .foregroundStyle(mutedColor)
+            }
+            ThemeFieldLabel(text: L10n.t("event.description", appLang))
+                .padding(.top, Theme.Space.xs)
+            TextField(L10n.t("event.description", appLang), text: $notes, axis: .vertical)
+                .lineLimit(3...6)
+                .font(Theme.font(Theme.TypeSize.body))
+                .themeField()
+        }
+        .foregroundStyle(textColor)
+    }
+
+    private var attachmentCard: some View {
+        ThemeCard(spacing: Theme.Space.sm) {
+            ThemeFieldLabel(text: L10n.t("event.attachments", appLang))
+            ForEach(existingAttachments.filter { !removedAttachmentIds.contains($0.id) }) { att in
+                HStack {
+                    Image(systemName: att.symbolName).foregroundStyle(mutedColor)
+                    Text(att.filename).font(Theme.font(Theme.TypeSize.body))
+                        .lineLimit(1).truncationMode(.middle)
+                    Spacer()
+                    Text(att.displaySize).font(Theme.font(Theme.TypeSize.caption))
+                        .foregroundStyle(mutedColor)
+                    Button {
+                        removedAttachmentIds.insert(att.id)
+                    } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.red)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            ForEach(stagedFiles, id: \.self) { url in
+                HStack {
+                    Image(systemName: "doc.badge.plus").foregroundStyle(accentColor)
+                    Text(url.lastPathComponent).font(Theme.font(Theme.TypeSize.body))
+                        .lineLimit(1).truncationMode(.middle)
+                    Spacer()
+                    Button {
+                        stagedFiles.removeAll { $0 == url }
+                    } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.red)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            Button {
+                showFileImporter = true
+            } label: {
+                Label(L10n.t("event.attachment_add", appLang), systemImage: "paperclip")
+                    .font(Theme.font(Theme.TypeSize.body, .medium))
+                    .foregroundStyle(accentColor)
+            }
+            .buttonStyle(.plain)
+            .disabled(attachmentSlotsUsed >= 10)
+            Text(L10n.t("event.attachment_hint", appLang))
+                .font(Theme.font(Theme.TypeSize.caption))
+                .foregroundStyle(mutedColor)
+        }
+        .foregroundStyle(textColor)
+    }
+
+    private var colorCard: some View {
+        ThemeCard {
+            HStack {
+                Text(L10n.t("event.color", appLang))
+                    .font(Theme.font(Theme.TypeSize.bodyLarge))
+                    .foregroundStyle(textColor)
+                Spacer()
+                if !color.isEmpty {
+                    Button(L10n.t("event.reset_color", appLang)) { color = "" }
+                        .font(Theme.font(Theme.TypeSize.caption))
+                        .foregroundStyle(mutedColor)
+                }
+                ColorPicker("", selection: Binding(
+                    get: { Color(hex: color.isEmpty ? (selectedCal?.color ?? "#4285f4") : color) },
+                    set: { color = $0.toHex() }
+                ), supportsOpacity: false)
+                .labelsHidden()
+            }
         }
     }
 

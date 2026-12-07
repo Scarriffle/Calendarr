@@ -1,0 +1,177 @@
+import SwiftUI
+
+/// The redesign's base components (REDESIGN-APPS.md, "Grundlagen"): card, row,
+/// icon button, chip. They read the live theme colours out of AppStorage, the
+/// same keys the calendar views use, so a mode switch or a server pull moves
+/// them along with everything else.
+
+/// A stored colour, falling back to the palette when the key holds nothing —
+/// older installs wrote "" for "use the system material".
+func themeColor(_ hex: String, _ fallback: String) -> Color {
+    Color(hex: hex.isEmpty ? fallback : hex)
+}
+
+/// A surface card with the sheet's corner radius. Holds one group of rows.
+struct ThemeCard<Content: View>: View {
+    var spacing: CGFloat = Theme.Space.md
+    var padding: CGFloat = Theme.Space.lg
+    @ViewBuilder var content: Content
+
+    @AppStorage("surfaceColor") private var surfaceHex = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: spacing) { content }
+            .padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.card)
+                    .fill(themeColor(surfaceHex, Theme.dark.surface))
+            )
+    }
+}
+
+/// Icon on the left, content on the right — the detail row of the mockup.
+struct ThemeRow<Content: View>: View {
+    let symbol: String
+    @ViewBuilder var content: Content
+
+    @AppStorage("textColor")    private var textHex = ""
+    @AppStorage("textContrast") private var textContrast = 3
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Theme.Space.md) {
+            Image(systemName: symbol)
+                .font(.system(size: 15))
+                .frame(width: 20)
+                .foregroundStyle(themeColor(textHex, Theme.dark.text)
+                    .opacity(secondaryTextOpacity(textContrast)))
+            content
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// A round icon button for the sheet header. No label — the symbol carries it,
+/// so it gets an accessibility label of its own.
+struct ThemeIconButton: View {
+    let symbol: String
+    let label: String
+    var danger = false
+    let action: () -> Void
+
+    @AppStorage("segmentColor") private var segmentHex = ""
+    @AppStorage("textColor")    private var textHex = ""
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .semibold))
+                .frame(width: 32, height: 32)
+                .foregroundStyle(danger ? Color.red : themeColor(textHex, Theme.dark.text))
+                .background(
+                    Circle().fill(themeColor(segmentHex, Theme.dark.segment))
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+}
+
+/// Calendar name with its colour dot, as in the popup header on the web.
+struct CalendarChip: View {
+    let name: String
+    let color: Color
+
+    @AppStorage("segmentColor") private var segmentHex = ""
+    @AppStorage("textColor")    private var textHex = ""
+    @AppStorage("textContrast") private var textContrast = 3
+
+    var body: some View {
+        HStack(spacing: 7) {
+            EventDot(color: color)
+            if !name.isEmpty {
+                Text(name)
+                    .font(Theme.font(Theme.TypeSize.label, .medium))
+                    .lineLimit(1)
+                    .foregroundStyle(themeColor(textHex, Theme.dark.text)
+                        .opacity(secondaryTextOpacity(textContrast)))
+            }
+        }
+        .padding(.leading, 8)
+        .padding(.trailing, name.isEmpty ? 8 : 10)
+        .padding(.vertical, 5)
+        .background(
+            Capsule().fill(themeColor(segmentHex, Theme.dark.segment))
+        )
+    }
+}
+
+/// The box around an input inside a card. Cards are the surface colour, so a
+/// field needs the segment fill to read as editable.
+private struct ThemeFieldBox: ViewModifier {
+    @AppStorage("segmentColor") private var segmentHex = ""
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, Theme.Space.md)
+            .padding(.vertical, 10)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.field)
+                    .fill(themeColor(segmentHex, Theme.dark.segment))
+            )
+    }
+}
+
+extension View {
+    func themeField() -> some View { modifier(ThemeFieldBox()) }
+}
+
+/// The small muted caption above a group of inputs.
+struct ThemeFieldLabel: View {
+    let text: String
+
+    @AppStorage("textColor")    private var textHex = ""
+    @AppStorage("textContrast") private var textContrast = 3
+
+    var body: some View {
+        Text(text)
+            .font(Theme.font(Theme.TypeSize.label, .semibold))
+            .foregroundStyle(themeColor(textHex, Theme.dark.text)
+                .opacity(secondaryTextOpacity(textContrast)))
+    }
+}
+
+/// A selectable calendar badge — the editor's calendar picker
+/// (REDESIGN-APPS.md: "Kalender als farbige Auswahl-Plaketten").
+struct CalendarBadge: View {
+    let name: String
+    let color: Color
+    let selected: Bool
+    let action: () -> Void
+
+    @AppStorage("segmentColor") private var segmentHex = ""
+    @Environment(\.colorScheme) private var scheme
+    @AppStorage("backgroundColor") private var bgHex = ""
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 7) {
+                EventDot(color: color)
+                Text(name)
+                    .font(Theme.font(Theme.TypeSize.body, selected ? .semibold : .regular))
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(
+                Capsule().fill(selected
+                    ? Theme.eventFill(color, over: themeColor(bgHex, Theme.dark.bg), scheme: scheme)
+                    : themeColor(segmentHex, Theme.dark.segment))
+            )
+            .overlay(
+                Capsule().strokeBorder(color, lineWidth: selected ? 1.5 : 0)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+}

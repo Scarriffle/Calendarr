@@ -19,7 +19,11 @@ struct EventDetailSheet: View {
     let onDone: (_ editEvent: CalEvent?, _ forceReload: Bool) async -> Void
 
     @Environment(\.dismiss) var dismiss
-    @AppStorage("appLanguage") private var appLang = "system"
+    @AppStorage("appLanguage")     private var appLang = "system"
+    @AppStorage("backgroundColor") private var bgHex = ""
+    @AppStorage("textColor")       private var textHex = ""
+    @AppStorage("primaryColor")    private var primaryHex = ""
+    @AppStorage("textContrast")    private var textContrast = 3
     @State private var showDeleteConfirm = false
     @State private var isDeleting = false
     @State private var showCopySheet = false
@@ -28,30 +32,44 @@ struct EventDetailSheet: View {
     @State private var loadingAttachments = false
     @State private var sharedFile: SharedFile?
 
-    private let timeFmt: DateFormatter = {
+    // Computed, not stored: a stored formatter cannot see appLang, and the
+    // dates were formatted in the system locale while the rest of the screen
+    // followed the app language.
+    private func formatter(date: DateFormatter.Style, time: DateFormatter.Style) -> DateFormatter {
         let f = DateFormatter()
-        f.dateStyle = .medium
-        f.timeStyle = .short
+        f.locale = L10n.locale(appLang)
+        f.dateStyle = date
+        f.timeStyle = time
         return f
-    }()
+    }
+    private var timeFmt: DateFormatter { formatter(date: .medium, time: .short) }
+    private var dateFmt: DateFormatter { formatter(date: .medium, time: .none) }
 
-    private let dateFmt: DateFormatter = {
-        let f = DateFormatter()
-        f.dateStyle = .medium
-        f.timeStyle = .none
-        return f
-    }()
+    private var textColor: Color { themeColor(textHex, Theme.dark.text) }
+    private var mutedColor: Color { textColor.opacity(secondaryTextOpacity(textContrast)) }
 
-    private var timeString: String {
+    /// The date on one line, the time under it — the "when" row of the mockup.
+    private var dateLine: String {
         if event.isAllDay {
-            if Calendar.current.isDate(event.startDate, inSameDayAs: event.endDate) ||
-               event.endDate == event.startDate {
-                return "\(L10n.t("event.allday", appLang)) · \(dateFmt.string(from: event.startDate))"
+            let cal = Calendar.current
+            if cal.isDate(event.startDate, inSameDayAs: event.endDate) || event.endDate == event.startDate {
+                return dateFmt.string(from: event.startDate)
             }
-            let end = Calendar.current.date(byAdding: .day, value: -1, to: event.endDate) ?? event.endDate
-            return "\(L10n.t("event.allday", appLang)) · \(dateFmt.string(from: event.startDate)) – \(dateFmt.string(from: end))"
+            // All-day end is exclusive, so the last day is the one before it.
+            let end = cal.date(byAdding: .day, value: -1, to: event.endDate) ?? event.endDate
+            return "\(dateFmt.string(from: event.startDate)) – \(dateFmt.string(from: end))"
+        }
+        if Calendar.current.isDate(event.startDate, inSameDayAs: event.endDate) {
+            return dateFmt.string(from: event.startDate)
         }
         return "\(timeFmt.string(from: event.startDate)) – \(timeFmt.string(from: event.endDate))"
+    }
+
+    private var timeLine: String {
+        if event.isAllDay { return L10n.t("event.allday", appLang) }
+        guard Calendar.current.isDate(event.startDate, inSameDayAs: event.endDate) else { return "" }
+        let f = formatter(date: .none, time: .short)
+        return "\(f.string(from: event.startDate)) – \(f.string(from: event.endDate))"
     }
 
     private var canEdit: Bool {
@@ -81,170 +99,167 @@ struct EventDetailSheet: View {
         return URL(string: "https://maps.apple.com/?q=\(q)")
     }
 
+    // The redesign's detail screen: own chrome, cards, theme colours — no
+    // system navigation bar (REDESIGN-APPS.md, "Kein Liquid Glass"). The rows
+    // follow the web popup, which is the prototype for this screen.
     private var eventBody: some View {
-        NavigationStack {
-            List {
-                Section {
-                    HStack(alignment: .top, spacing: 12) {
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(Color(hex: event.effectiveColor))
-                            .frame(width: 6, height: 44)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(event.renderTitle)
-                                .font(.title3.bold())
-                            Text(event.calendarName)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(.vertical, 4)
-                }
+        VStack(spacing: 0) {
+            header
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.Space.lg) {
+                    Text(event.renderTitle)
+                        .font(Theme.font(Theme.TypeSize.headline, .bold))
+                        .foregroundStyle(textColor)
+                        .fixedSize(horizontal: false, vertical: true)
 
-                Section {
-                    Label(timeString, systemImage: "clock")
-
-                    if !event.location.isEmpty {
-                        if let mapURL = mapsURL(for: event.location) {
-                            Link(destination: mapURL) {
-                                Label(event.location, systemImage: "mappin.and.ellipse")
-                            }
-                        } else {
-                            Label(event.location, systemImage: "mappin.and.ellipse")
-                        }
-                    }
-
-                    if !event.notes.isEmpty {
-                        Label(event.notes, systemImage: "text.alignleft")
-                    }
-                }
-
-                Section {
-                    HStack {
-                        Label(L10n.t("event.calendar_section", appLang), systemImage: "calendar")
-                        Spacer()
-                        Text(event.calendarName)
-                            .foregroundStyle(.secondary)
-                    }
-                    HStack {
-                        Label(L10n.t("detail.source", appLang), systemImage: "server.rack")
-                        Spacer()
-                        Text(event.source.capitalized)
-                            .foregroundStyle(.secondary)
-                    }
-                    if let creator = event.creator, creator.id != currentUserId {
-                        HStack {
-                            Label(L10n.t("detail.created_by", appLang), systemImage: "person")
-                            Spacer()
-                            Text(creator.displayName)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    if event.isPrivate {
-                        Label(L10n.t("event.private", appLang), systemImage: "lock")
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                // Attachments exist on local events only; the payload carries
-                // just the count, so the list is fetched when the sheet opens.
-                if event.source == "local" && event.attachmentCount > 0 {
-                    Section(L10n.t("event.attachments", appLang)) {
-                        if loadingAttachments && attachments.isEmpty {
-                            ProgressView()
-                        }
-                        ForEach(attachments) { att in
-                            Button {
-                                Task { await shareAttachment(att) }
-                            } label: {
-                                HStack(spacing: 10) {
-                                    if let image = thumbnails[att.id] {
-                                        Image(uiImage: image)
-                                            .resizable()
-                                            .aspectRatio(contentMode: .fill)
-                                            .frame(width: 32, height: 32)
-                                            .clipShape(RoundedRectangle(cornerRadius: 4))
-                                    } else {
-                                        Image(systemName: att.symbolName)
-                                            .frame(width: 32)
-                                            .foregroundStyle(.secondary)
-                                    }
-                                    Text(att.filename)
-                                        .lineLimit(1)
-                                        .truncationMode(.middle)
-                                    Spacer()
-                                    Text(att.displaySize)
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
+                    ThemeCard {
+                        ThemeRow(symbol: "clock") {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(dateLine).font(Theme.font(Theme.TypeSize.bodyLarge, .medium))
+                                if !timeLine.isEmpty {
+                                    Text(timeLine)
+                                        .font(Theme.font(Theme.TypeSize.body))
+                                        .foregroundStyle(mutedColor)
                                 }
                             }
-                            .buttonStyle(.plain)
+                        }
+                        if !event.location.isEmpty {
+                            ThemeRow(symbol: "mappin.and.ellipse") {
+                                if let mapURL = mapsURL(for: event.location) {
+                                    Link(event.location, destination: mapURL)
+                                        .font(Theme.font(Theme.TypeSize.body))
+                                        .tint(Color(hex: primaryHex.isEmpty ? Theme.dark.accent : primaryHex))
+                                } else {
+                                    Text(event.location).font(Theme.font(Theme.TypeSize.body))
+                                }
+                            }
+                        }
+                        if !event.notes.isEmpty {
+                            ThemeRow(symbol: "text.alignleft") {
+                                Text(event.notes)
+                                    .font(Theme.font(Theme.TypeSize.body))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        if let creator = event.creator, creator.id != currentUserId {
+                            ThemeRow(symbol: "person") {
+                                Text(L10n.t("detail.created_by", appLang) + ": " + creator.displayName)
+                                    .font(Theme.font(Theme.TypeSize.body))
+                                    .foregroundStyle(mutedColor)
+                            }
+                        }
+                        if event.isPrivate {
+                            ThemeRow(symbol: "lock") {
+                                Text(L10n.t("event.private", appLang))
+                                    .font(Theme.font(Theme.TypeSize.body))
+                                    .foregroundStyle(mutedColor)
+                            }
                         }
                     }
-                }
+                    .foregroundStyle(textColor)
 
-                if !store.writableCalendars.isEmpty {
-                    Section {
-                        Button {
-                            showCopySheet = true
-                        } label: {
-                            Label(L10n.t("event.copy_title", appLang), systemImage: "doc.on.doc")
+                    // Attachments exist on local events only; the payload carries
+                    // just the count, so the list is fetched when the sheet opens.
+                    if event.source == "local" && event.attachmentCount > 0 {
+                        ThemeCard(spacing: Theme.Space.sm) {
+                            Text(L10n.t("event.attachments", appLang))
+                                .font(Theme.font(Theme.TypeSize.label, .semibold))
+                                .foregroundStyle(mutedColor)
+                            if loadingAttachments && attachments.isEmpty {
+                                ProgressView()
+                            }
+                            ForEach(attachments) { att in
+                                Button {
+                                    Task { await shareAttachment(att) }
+                                } label: {
+                                    attachmentRow(att)
+                                }
+                                .buttonStyle(.plain)
+                            }
                         }
+                        .foregroundStyle(textColor)
                     }
                 }
+                .padding(Theme.Space.lg)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .background(themeColor(bgHex, Theme.dark.bg).ignoresSafeArea())
+        .alert(L10n.t("detail.delete_confirm_title", appLang), isPresented: $showDeleteConfirm) {
+            Button(L10n.t("common.delete", appLang), role: .destructive) {
+                Task { await deleteEvent() }
+            }
+            Button(L10n.t("common.cancel", appLang), role: .cancel) {}
+        } message: {
+            Text("\"\(event.renderTitle)\" \(L10n.t("detail.delete_msg_suffix", appLang))")
+        }
+        .sheet(isPresented: $showCopySheet) {
+            EventEditorSheet(
+                api: api,
+                store: store,
+                initialDate: event.startDate,
+                editingEvent: nil,
+                copyFrom: event
+            ) {
+                // Copy created a new server-side event → force reload so it appears
+                await onDone(nil, true)
+            }
+        }
+        .task(id: event.id) { await loadAttachments() }
+        .sheet(item: $sharedFile) { shared in
+            ActivityView(items: [shared.url])
+        }
+    }
 
-                if canDelete {
-                    Section {
-                        Button(role: .destructive) {
-                            showDeleteConfirm = true
-                        } label: {
-                            Label(L10n.t("detail.delete", appLang), systemImage: "trash")
-                                .foregroundStyle(.red)
-                        }
-                        .disabled(isDeleting)
-                    }
+    private var header: some View {
+        HStack(spacing: Theme.Space.sm) {
+            CalendarChip(name: event.calendarName, color: Color(hex: event.effectiveColor))
+            Spacer(minLength: 0)
+            if canEdit {
+                ThemeIconButton(symbol: "pencil", label: L10n.t("detail.edit", appLang)) {
+                    Task { await onDone(event, false) }
                 }
             }
-            .listStyle(.insetGrouped)
-            .navigationTitle(L10n.t("detail.title", appLang))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(L10n.t("common.close", appLang)) {
-                        Task { await onDone(nil, false) }
-                    }
-                }
-                if canEdit {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button(L10n.t("detail.edit", appLang)) {
-                            Task { await onDone(event, false) }
-                        }
-                    }
+            if !store.writableCalendars.isEmpty {
+                ThemeIconButton(symbol: "doc.on.doc", label: L10n.t("event.copy_title", appLang)) {
+                    showCopySheet = true
                 }
             }
-            .alert(L10n.t("detail.delete_confirm_title", appLang), isPresented: $showDeleteConfirm) {
-                Button(L10n.t("common.delete", appLang), role: .destructive) {
-                    Task { await deleteEvent() }
+            if canDelete {
+                ThemeIconButton(symbol: "trash", label: L10n.t("detail.delete", appLang), danger: true) {
+                    showDeleteConfirm = true
                 }
-                Button(L10n.t("common.cancel", appLang), role: .cancel) {}
-            } message: {
-                Text("\"\(event.renderTitle)\" \(L10n.t("detail.delete_msg_suffix", appLang))")
+                .disabled(isDeleting)
             }
-            .sheet(isPresented: $showCopySheet) {
-                EventEditorSheet(
-                    api: api,
-                    store: store,
-                    initialDate: event.startDate,
-                    editingEvent: nil,
-                    copyFrom: event
-                ) {
-                    // Copy created a new server-side event → force reload so it appears
-                    await onDone(nil, true)
-                }
+            ThemeIconButton(symbol: "xmark", label: L10n.t("common.close", appLang)) {
+                Task { await onDone(nil, false) }
             }
-            .task(id: event.id) { await loadAttachments() }
-            .sheet(item: $sharedFile) { shared in
-                ActivityView(items: [shared.url])
+        }
+        .padding(.horizontal, Theme.Space.lg)
+        .padding(.vertical, Theme.Space.md)
+    }
+
+    private func attachmentRow(_ att: EventAttachment) -> some View {
+        HStack(spacing: 10) {
+            if let image = thumbnails[att.id] {
+                Image(uiImage: image)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .frame(width: 32, height: 32)
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.event))
+            } else {
+                Image(systemName: att.symbolName)
+                    .frame(width: 32)
+                    .foregroundStyle(mutedColor)
             }
+            Text(att.filename)
+                .font(Theme.font(Theme.TypeSize.body))
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer()
+            Text(att.displaySize)
+                .font(Theme.font(Theme.TypeSize.caption))
+                .foregroundStyle(mutedColor)
         }
     }
 
