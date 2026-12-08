@@ -178,6 +178,7 @@ export async function initCalendar() {
   bindSettingsModal();
   bindProfileModal();
   bindGroupUI();
+  bindSearch();
   bindSwipeNavigation();
   handleHAOAuthReturn();
   setThemeMode(state.settings.theme_mode || 'dark');
@@ -1308,6 +1309,105 @@ function navigate(dir) {
     state.currentDate.setDate(d.getDate() + dir * 30);
   }
   fetchAndRender();
+}
+
+// ── Event search ──────────────────────────────────────────
+// The server does the searching (title, location, notes across every source,
+// a year back and two ahead); this only renders what comes back and jumps to
+// the day a hit sits on.
+function bindSearch() {
+  const btn   = document.getElementById('btn-search');
+  const modal = document.getElementById('modal-search');
+  const input = document.getElementById('search-input');
+  const out   = document.getElementById('search-results');
+  if (!btn || !modal || !input || !out) return;
+
+  let seq = 0;          // only the newest query may paint
+  let timer = null;
+
+  const open = () => {
+    openModal('modal-search');
+    input.value = '';
+    out.innerHTML = '';
+    input.focus();
+  };
+  btn.onclick = open;
+  document.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
+      e.preventDefault();
+      open();
+    } else if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+      closeModal('modal-search');
+    }
+  });
+
+  const jumpTo = ev => {
+    closeModal('modal-search');
+    state.currentDate = new Date(ev.start);
+    state.selectedDate = state.currentDate;
+    state.currentView = 'day';
+    updateViewButtons();
+    fetchAndRender();
+  };
+
+  const render = resp => {
+    const rows = resp.events || [];
+    if (!rows.length) {
+      out.innerHTML = `<div class="search-empty">${escHtml(t('search_none'))}</div>`;
+      return;
+    }
+    out.innerHTML = '';
+    rows.forEach(ev => {
+      const start = new Date(ev.start);
+      const when = ev.allDay
+        ? start.toLocaleDateString(getLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+        : `${start.toLocaleDateString(getLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}, ${fmtTime(start)}`;
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'search-row';
+      row.innerHTML = `<span class="search-row-when">${escHtml(when)}</span>
+        <span class="search-row-main">
+          <span class="search-row-title">${escHtml(ev.title || '')}</span>
+          <span class="search-row-cal"><span class="search-row-dot" style="background:${escHtml(ev.color || ev.calendarColor || '#4285f4')}"></span>${escHtml(ev.calendar_name || '')}${ev.location ? ' · ' + escHtml(ev.location) : ''}</span>
+        </span>`;
+      row.onclick = () => jumpTo(ev);
+      out.appendChild(row);
+    });
+    if (resp.truncated) {
+      const more = document.createElement('div');
+      more.className = 'search-empty';
+      more.textContent = t('search_more', { n: rows.length });
+      out.appendChild(more);
+    }
+  };
+
+  const run = async q => {
+    const mine = ++seq;
+    out.innerHTML = `<div class="search-empty">${escHtml(t('search_running'))}</div>`;
+    try {
+      const resp = await api.get(`/caldav/events/search?q=${encodeURIComponent(q)}`);
+      if (mine !== seq) return;
+      render(resp);
+    } catch (e) {
+      if (mine !== seq) return;
+      out.innerHTML = `<div class="search-empty">${escHtml(e.message || t('unknown_error'))}</div>`;
+    }
+  };
+
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if (q.length < 2) { seq++; out.innerHTML = ''; return; }
+    // Every search reads the remote sources, so wait for a pause in the typing.
+    timer = setTimeout(() => run(q), 400);
+  });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      clearTimeout(timer);
+      const q = input.value.trim();
+      if (q.length >= 2) run(q);
+    }
+  });
 }
 
 /** Re-read everything the calendar is built from, then refetch the events with

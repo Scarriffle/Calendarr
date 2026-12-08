@@ -209,6 +209,12 @@ private let strings: [String: [String: String]] = [
         // Common buttons
         "common.cancel": "Abbrechen",
         "common.close": "Schliessen",
+        "common.clear": "Leeren",
+        "search.title": "Termine suchen",
+        "search.placeholder": "Titel, Ort oder Notiz",
+        "search.hint": "Mindestens zwei Zeichen eingeben.",
+        "search.none": "Keine Treffer",
+        "search.window": "Durchsucht ein Jahr zurück und zwei Jahre voraus.",
         "common.ok": "OK",
         "common.error": "Fehler",
 
@@ -652,6 +658,12 @@ private let strings: [String: [String: String]] = [
         // Common buttons
         "common.cancel": "Cancel",
         "common.close": "Close",
+        "common.clear": "Clear",
+        "search.title": "Search events",
+        "search.placeholder": "Title, location or note",
+        "search.hint": "Type at least two characters.",
+        "search.none": "No matches",
+        "search.window": "Searches one year back and two years ahead.",
         "common.ok": "OK",
         "common.error": "Error",
 

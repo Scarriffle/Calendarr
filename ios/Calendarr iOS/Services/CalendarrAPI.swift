@@ -376,6 +376,22 @@ class CalendarrAPI {
         return (events, errors)
     }
 
+    /// Full-text search over title, location and notes. The window (a year back,
+    /// two ahead) and the matching are the server's, so every client finds the
+    /// same events under the same sharing and privacy rules.
+    func searchEvents(query: String) async throws -> [CalEvent] {
+        let q = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? query
+        let data = try await request("/api/caldav/events/search?q=\(q)")
+        guard
+            let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            let arr = root["events"] as? [[String: Any]]
+        else {
+            let preview = String(data: data, encoding: .utf8).map { String($0.prefix(200)) } ?? "no data"
+            throw APIError.serverError("Unerwartete Antwort: \(preview)")
+        }
+        return arr.compactMap { CalEvent.from(json: $0) }
+    }
+
     func createLocalEvent(calendarId: Int, title: String, start: Date, end: Date,
                           isAllDay: Bool, location: String, description: String, color: String?,
                           isPrivate: Bool = false, reminders: [Int]? = nil,

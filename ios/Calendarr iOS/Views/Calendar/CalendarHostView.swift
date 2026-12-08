@@ -46,6 +46,7 @@ struct CalendarHostView: View {
     /// so the loading is owned by a view that does not come and go. See
     /// CalendarListModel.
     @State private var calendars = CalendarListModel()
+    @State private var showSearch = false
 
     private var titleString: String {
         if store.viewType == .month {
@@ -196,6 +197,19 @@ struct CalendarHostView: View {
         }
         .overlay(alignment: .bottomTrailing) { solidFAB }
         .modifier(calendarSheets)
+        .sheet(isPresented: $showSearch) {
+            EventSearchSheet(api: api) { ev in
+                showSearch = false
+                // Land on the hit's day: the day view shows it without the
+                // user having to find it again in a month grid.
+                store.visibleMonth = store.userCalendar.date(
+                    from: store.userCalendar.dateComponents([.year, .month], from: ev.startDate)
+                ) ?? ev.startDate
+                store.currentDate = ev.startDate
+                store.viewType = .day
+            }
+            .presentationSizing(.form)
+        }
         .task { await startup() }
         .onChange(of: store.currentDate) { _, _ in Task { await onNavigate() } }
         .onChange(of: store.viewType)    { _, _ in Task { await onNavigate() } }
@@ -238,12 +252,26 @@ struct CalendarHostView: View {
                 .frame(maxWidth: isWide ? 460 : .infinity)
                 .frame(maxWidth: .infinity)
             todayButton
+            searchButton
         }
         // Leading gutter as the title bar's, so the burger, the month name and
         // the grid under them share one left edge.
         .padding(.leading, Theme.Space.lg)
         .padding(.trailing, Theme.Space.sm)
         .frame(height: 52)
+    }
+
+    /// Search sits next to "Today": both are things you do to the calendar as a
+    /// whole, and the web puts its magnifier in the same corner.
+    private var searchButton: some View {
+        Button { showSearch = true } label: {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 16, weight: .semibold))
+                .frame(width: 36, height: 36)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.t("search.title", appLang))
     }
 
     private var todayButton: some View {

@@ -506,6 +506,50 @@ def get_events(
     return {"events": all_events, "errors": sync_errors}
 
 
+# Search window. Fixed on purpose: CalDAV, Google and Home Assistant are read
+# live on every search, so an open-ended range would mean a remote round trip
+# over years of history per query.
+SEARCH_DAYS_BACK = 365
+SEARCH_DAYS_AHEAD = 730
+SEARCH_LIMIT = 200
+
+
+@router.get("/events/search")
+def search_events(
+    q: str = Query(..., min_length=2, max_length=120),
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    """Search title, location and notes across every source the calendar shows.
+
+    Collection is get_events' job, so sharing, private-event visibility and
+    hidden calendars behave exactly as they do in the calendar itself; this
+    only filters and sorts what it returns.
+    """
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime.now(timezone.utc)
+    resp = get_events(
+        (now - timedelta(days=SEARCH_DAYS_BACK)).isoformat(),
+        (now + timedelta(days=SEARCH_DAYS_AHEAD)).isoformat(),
+        db,
+        current_user,
+    )
+    needle = q.strip().casefold()
+    hits = [
+        ev for ev in resp["events"]
+        if needle in " ".join(
+            str(ev.get(k) or "") for k in ("title", "location", "description")
+        ).casefold()
+    ]
+    hits.sort(key=lambda ev: str(ev.get("start") or ""))
+    return {
+        "events": hits[:SEARCH_LIMIT],
+        "errors": resp.get("errors", []),
+        "truncated": len(hits) > SEARCH_LIMIT,
+    }
+
+
 @router.post("/events")
 def create_event(
     data: EventCreate,
