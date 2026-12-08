@@ -1955,6 +1955,9 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
   animation: spin .7s linear infinite; margin: 32px auto;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+/* The sync button spins while it works — the only feedback a toolbar icon has. */
+.icon-btn.is-syncing svg { animation: spin .8s linear infinite; }
+.icon-btn.is-syncing { pointer-events: none; }
 
 .loading-view { display: flex; justify-content: center; align-items: center; height: 200px; }
 

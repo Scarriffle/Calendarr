@@ -521,6 +521,8 @@ const translations = {
     remove_cal: 'Kalender entfernen', remove_ical_sub: 'Abo entfernen',
     change_color: 'Farbe ändern',
     sync: 'Sync', disconnect: 'Trennen',
+    sync_server: 'Mit Server synchronisieren',
+    sync_done: 'Mit dem Server abgeglichen',
 
     // Calendar / date
     months: ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'],
@@ -1519,6 +1521,8 @@ const translations = {
     remove_cal: 'Remove calendar', remove_ical_sub: 'Remove subscription',
     change_color: 'Change color',
     sync: 'Sync', disconnect: 'Disconnect',
+    sync_server: 'Sync with server',
+    sync_done: 'Synced with the server',
 
     // Calendar / date
     months: ['January','February','March','April','May','June','July','August','September','October','November','December'],

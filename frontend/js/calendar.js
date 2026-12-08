@@ -1310,6 +1310,28 @@ function navigate(dir) {
   fetchAndRender();
 }
 
+/** Re-read everything the calendar is built from, then refetch the events with
+ *  the client cache dropped. A failing source keeps its previous value instead
+ *  of emptying the sidebar. */
+async function syncFromServer() {
+  const [accounts, localCalendars, icalSubscriptions, googleAccounts, haAccounts] = await Promise.all([
+    api.get('/caldav/accounts').catch(() => state.accounts),
+    api.get('/local/calendars').catch(() => state.localCalendars),
+    api.get('/ical/subscriptions').catch(() => state.icalSubscriptions),
+    api.get('/google/accounts').catch(() => state.googleAccounts),
+    api.get('/homeassistant/accounts').catch(() => state.haAccounts),
+  ]);
+  state.accounts = accounts;
+  state.localCalendars = localCalendars;
+  state.icalSubscriptions = icalSubscriptions;
+  state.googleAccounts = googleAccounts;
+  state.haAccounts = haAccounts;
+  renderCalendarList();
+  loadGroups();
+  invalidateCache();
+  await fetchAndRender(true);
+}
+
 // ── Topbar bindings ───────────────────────────────────────
 function bindTopbar() {
   document.getElementById('btn-today').onclick = () => {
@@ -1318,6 +1340,22 @@ function bindTopbar() {
   };
   document.getElementById('btn-prev').onclick = () => navigate(-1);
   document.getElementById('btn-next').onclick = () => navigate(1);
+
+  // Manual sync, as the apps have it in the side menu: re-read the calendar
+  // sources and refetch the events, bypassing the client cache. Reloading the
+  // page did the same thing, which is a lot of ceremony for one icon.
+  const syncBtn = document.getElementById('btn-sync');
+  if (syncBtn) syncBtn.onclick = async () => {
+    syncBtn.classList.add('is-syncing');
+    try {
+      await syncFromServer();
+      showToast(t('sync_done'));
+    } catch (e) {
+      showToast(e.message || t('unknown_error'), true);
+    } finally {
+      syncBtn.classList.remove('is-syncing');
+    }
+  };
   // One click between light and dark. Leaves 'system' and 'manual' behind on
   // purpose: whoever presses it wants that scheme now.
   document.getElementById('btn-theme').onclick = async () => {
@@ -3286,7 +3324,9 @@ function bindBirthdayModal() {
       await api.post('/local/events', body);
       closeModal('modal-birthday');
       showToast(t('birthday_created', { name }));
-      fetchAndRender();
+      // Forced: the cache covers this range already, so without it the new
+      // birthday shows up only after a reload.
+      fetchAndRender(true);
     } catch (e) { showToast(e.message, true); }
   };
 }
@@ -4845,7 +4885,9 @@ function renderHiddenCalendars() {
       }
       renderHiddenCalendars();
       renderCalendarList();
-      fetchAndRender();
+      // A hidden calendar is filtered out server-side, so its events are not in
+      // the cache — bringing it back needs a real fetch, not a cache hit.
+      fetchAndRender(true);
     });
   });
 }
