@@ -91,6 +91,10 @@ def list_devices(
 class BirthdayAction(BaseModel):
     action: Literal["remove", "memorial", "set_date", "undo", "restore", "applied", "failed"]
     reason: Optional[Literal["deceased", "no_contact", "wrong_date"]] = None
+    # Overrides the calendar's "delete in contact" switch for this one birthday:
+    # the hidden list offers the deletion after the fact, when the switch was
+    # off at the time. None = follow the switch.
+    in_contact: Optional[bool] = None
     month: Optional[int] = None
     day: Optional[int] = None
     year: Optional[int] = None  # None = year unknown
@@ -127,7 +131,9 @@ def birthday_action(
     ev, cal = _contact_birthday(db, current_user, uid)
     a = data.action
     if a == "remove":
-        ev.birthday_state = "remove" if cal.birthday_delete_in_contact else "hidden"
+        in_contact = (cal.birthday_delete_in_contact if data.in_contact is None
+                      else data.in_contact)
+        ev.birthday_state = "remove" if in_contact else "hidden"
         ev.birthday_reason = data.reason
     elif a == "memorial":
         ev.birthday_state, ev.birthday_reason = "memorial", "deceased"

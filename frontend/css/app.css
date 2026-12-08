@@ -617,7 +617,7 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
                      color: inherit; font: inherit; text-align: left; }
 .popup-attach-item:hover .ev-attach-name { color: var(--primary); }
 .popup-row-attach { align-items: flex-start; }
-.form-hint { font-size: 12px; color: var(--text-3); margin-bottom: 6px; }
+.form-hint { font-size: 12px; line-height: 1.45; color: var(--text-3); margin-bottom: 6px; }
 .reminders-disabled .ev-reminders-list,
 .reminders-disabled #ev-reminder-add { opacity: 0.5; }
 #ev-reminders-hint { color: var(--accent); }
@@ -797,8 +797,10 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
 
 /* ── SSO on the login screen ─────────────────────────────── */
 /* Informational, not an error: the SSO identity is fine, it just needs to be
-   tied to an account. */
-.form-hint {
+   tied to an account. Scoped to the login message on purpose — as a bare
+   `.form-hint` rule it overrode the quiet caption style above and turned every
+   hint in the settings into a green box that demands to be read. */
+#login-hint {
   font-size: 13px; line-height: 1.4;
   padding: 10px 12px; margin-bottom: 12px;
   border-radius: 8px;

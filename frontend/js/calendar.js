@@ -4577,13 +4577,33 @@ function renderBirthdaySettings() {
       const d = new Date(r.start + 'T12:00:00').toLocaleDateString(getLocale(), { day: 'numeric', month: 'long' });
       const why = t(r.reason === 'contact_readonly' ? 'bday_reason_contact_readonly' : 'bday_reason_hidden');
       el.innerHTML = `<div><b>${escHtml(r.title)}</b><span>${escHtml(d)} · ${escHtml(why)}</span></div>
-        <button class="btn btn-ghost btn-sm">${escHtml(t('bday_show_again'))}</button>`;
-      el.querySelector('button').onclick = async () => {
+        <button class="btn btn-ghost btn-sm" data-act="restore">${escHtml(t('bday_show_again'))}</button>
+        <button class="btn btn-ghost btn-sm" data-act="delete" style="color:var(--accent)">${escHtml(t('bday_delete_contact_now'))}</button>`;
+      el.querySelector('[data-act="restore"]').onclick = async () => {
         try {
           await api.post(`/birthdays/${encodeURIComponent(r.uid)}/action`, { action: 'restore' });
           renderHiddenBirthdays();
           fetchAndRender(true);
         } catch (e) { showToast(e.message, true); }
+      };
+      // Hiding and deleting in the contact were one decision, taken at the
+      // moment of hiding; `in_contact` lets the choice be made afterwards,
+      // whatever the calendar's switch says today.
+      el.querySelector('[data-act="delete"]').onclick = () => {
+        const dlg = bdayDialog(
+          t('bday_delete_contact_now'),
+          `<div style="font-size:13px;line-height:1.45">${escHtml(t('bday_delete_contact_confirm', { name: r.title }))}</div>`,
+          `<button class="btn btn-ghost" data-x>${escHtml(t('cancel'))}</button>` +
+          `<button class="btn btn-danger" data-go>${escHtml(t('delete'))}</button>`);
+        dlg.el.querySelector('[data-go]').onclick = async () => {
+          try {
+            await api.post(`/birthdays/${encodeURIComponent(r.uid)}/action`,
+                           { action: 'remove', reason: 'no_contact', in_contact: true });
+            dlg.close();
+            renderHiddenBirthdays();
+            fetchAndRender(true);
+          } catch (e) { showToast(e.message, true); }
+        };
       };
       hiddenWrap.appendChild(el);
     });
