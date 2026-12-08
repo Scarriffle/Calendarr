@@ -144,6 +144,8 @@ struct EventDetailSheet: View {
                         .font(Theme.font(Theme.TypeSize.headline, .bold))
                         .foregroundStyle(textColor)
                         .fixedSize(horizontal: false, vertical: true)
+                        // A title is the one thing worth copying out of here.
+                        .textSelection(.enabled)
 
                     ThemeCard {
                         ThemeRow(symbol: "clock") {
@@ -220,6 +222,7 @@ struct EventDetailSheet: View {
                                 Text(event.notes)
                                     .font(Theme.font(Theme.TypeSize.body))
                                     .fixedSize(horizontal: false, vertical: true)
+                                    .textSelection(.enabled)
                             }
                         }
                         .foregroundStyle(textColor)

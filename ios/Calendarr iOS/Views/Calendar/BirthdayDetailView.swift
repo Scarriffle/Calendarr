@@ -68,6 +68,7 @@ struct BirthdayDetailView: View {
                                 .font(.title2.weight(.bold))
                                 .strikethrough(state == "remove")
                                 .foregroundStyle(state == "remove" ? .secondary : .primary)
+                                .textSelection(.enabled)
                             Text(subtitle)
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(pending ? .secondary : accent)

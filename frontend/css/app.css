@@ -1577,6 +1577,11 @@ input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
   overflow-y: auto; min-height: 0;
   -webkit-user-select: text; user-select: text;
 }
+/* The title sits outside .popup-body, so it was the one piece of the card a
+   user could not copy — and a title is exactly what gets copied. */
+.popup-title, .bday-name {
+  -webkit-user-select: text; user-select: text; cursor: text;
+}
 .popup-row {
   display: flex; align-items: flex-start; gap: 14px;
   padding: 11px 0; border-top: 1px solid var(--border-light);
