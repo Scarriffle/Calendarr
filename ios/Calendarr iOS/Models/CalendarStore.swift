@@ -66,6 +66,8 @@ class CalendarStore {
     var visibleMonth: Date = .now
     var isLoading = false
     var isCachingBackground = false
+    /// When events last arrived from the server; nil until the first fetch.
+    private(set) var lastFetchedAt: Date? = nil
     var lastError: String? = nil
     /// Per-calendar sync failures reported alongside the last successful
     /// personal `/events` fetch (e.g. expired CalDAV credentials on one
@@ -579,6 +581,7 @@ class CalendarStore {
             return keepKeysInRange.contains(key)
         }
         allCachedEvents = retained + newEvents
+        lastFetchedAt = Date()
 
         // Only extend the cached range when the fetch was completely clean.
         // When some calendars/sources had sync errors, leave cachedStart/End

@@ -570,15 +570,17 @@ struct CalendarHostView: View {
         await SettingsSync.pull(api: api)
         applyServerDrivenSettings(initial: true)
 
-        await store.loadWritableCalendars(api: api)
         // Reconcile per-calendar visibility with the server BEFORE the first
         // load so a calendar hidden/shown on the web is honoured immediately
         // (banished set correct before events are filtered).
         _ = await store.reconcileCalendarVisibility(api: api)
-        groups = (try? await api.getGroups()) ?? []
         // 1. Load current view immediately (visible)
         let (s, e) = store.rangeForCurrentView()
         await store.loadEvents(api: api, start: s, end: e)
+        // The editor's calendar list and the groups menu aren't needed to show
+        // events, so they no longer hold up the first load.
+        await store.loadWritableCalendars(api: api)
+        groups = (try? await api.getGroups()) ?? []
         // 2. Background prefetch for the configured range (non-blocking)
         Task(priority: .background) {
             await store.prefetchBackground(api: api, months: cacheMonths)
@@ -658,7 +660,20 @@ struct CalendarHostView: View {
         // periodic) — the user expects "sync with server" to include birthdays.
         if BirthdaysImporter.isEnabled { await BirthdaysImporter.sync(api: api) }
         let changed = await store.reconcileCalendarVisibility(api: api)
-        if changed || force { await forceReload() }
+        if changed || force { await forceReload() } else { await refreshEvents() }
+    }
+
+    /// Resume and the periodic loop: pick up events created or changed on the
+    /// web or another device. Without this a cached range was never fetched
+    /// again until a manual sync, so new events stayed missing. Keeps what is
+    /// on screen while it fetches. Skipped before the first load (startup does
+    /// it) and right after one, so a quick app switch doesn't refetch.
+    private func refreshEvents() async {
+        guard let last = store.lastFetchedAt, Date().timeIntervalSince(last) > 60 else { return }
+        store.invalidateRange()
+        let (s, e) = store.rangeForCurrentView()
+        await store.loadEvents(api: api, start: s, end: e)
+        await store.prefetchBackground(api: api, months: cacheMonths)
     }
 
     /// Called when the user scrolls into a new month – refreshes the visible range
