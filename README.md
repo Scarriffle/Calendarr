@@ -304,6 +304,13 @@ uvicorn. Running multiple workers would run every job once per worker.
 
 ---
 
+## API
+
+Other applications can read events with an API key, sync calendars over CalDAV,
+or use the full REST API. See [docs/API.md](docs/API.md).
+
+---
+
 ## Project Structure
 
 ```

@@ -4,6 +4,8 @@ Read-only access to a user's events for an external application — a morning
 briefing, a dashboard, a home-automation flow. Authenticated by an API key, not
 by a login session.
 
+For writing events, CalDAV and the full REST API, see [API.md](API.md).
+
 Added on `beta` in `d4d5594`. Implemented in `backend/routers/agenda_router.py`,
 key management in `backend/routers/profile_router.py`, tests in
 `backend/tests/test_agenda_api.py`.
@@ -169,8 +171,12 @@ briefing can say "one calendar did not answer" instead of quietly omitting
 appointments.
 
 ```json
-"errors": [{ "source": "caldav", "name": "user@host – Work" }]
+"errors": [{ "source": "google", "name": "user@example.com – Work" }]
 ```
+
+Only Google and Home Assistant failures are reported reliably. An unreachable
+CalDAV server or iCal feed is currently logged on the server and does **not**
+appear here, so an empty `errors` is no proof that the day is complete.
 
 ### Status codes
 
@@ -199,6 +205,33 @@ Session-authenticated, under `/api/profile`. An integration does not need them.
 
 There is no endpoint to edit a key. Revoke and create a new one; the UI offers
 nothing else, and an endpoint nothing calls is dead weight.
+
+---
+
+## Known limitations
+
+The first two concern events near the edges of the range. The workaround for
+both: request `start`/`end` **in UTC**, and drop events outside the range
+yourself.
+
+```bash
+curl -H "Authorization: Bearer $KEY" \
+  "https://cal.example.com/api/agenda?start=2026-11-25T23:00:00Z&end=2026-11-26T23:00:00Z"
+```
+
+- **Recurring local events can appear a day early or late.** Occurrences are
+  expanded with one day of padding on each side, and the extra ones are not
+  removed. A daily event shows up about three times when you ask for one day.
+- **Local events near midnight can be missing or wrongly included** when the
+  range is not in UTC, which is always the case with a `tz` other than UTC.
+  Times are compared as text, without converting the offset. The affected
+  window is as large as the UTC offset: an hour or two for Berlin, but the
+  whole evening for New York.
+- **Recurring events in iCal subscriptions are not expanded.** Only the entries
+  the feed itself contains are returned.
+- **Recurring local events ignore daylight saving time.** They keep their UTC
+  time, so the local time shifts by an hour after a clock change.
+- **At most 500 events per Google calendar** are returned for a request.
 
 ---
 
