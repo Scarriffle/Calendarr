@@ -7,7 +7,6 @@ from dateutil.rrule import rrulestr
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
-from sqlalchemy import or_
 
 import attachments_store
 import caldav_client
@@ -21,6 +20,7 @@ from local_events_util import (
     apply_event_privacy,
     build_local_event_dict,
     expand_recurring_local,
+    local_events_in_range,
     private_visibility_for,
     resolve_creator,
 )
@@ -393,19 +393,7 @@ def get_events(
         shared_owner_name = name_cache.get(local_cal.user_id) if is_shared_personal else None
         shared_read_only = is_shared_personal and (share.permission if share else None) != "read_write"
         shared_color = color_prefs.get(local_cal.id)
-        local_events = (
-            db.query(models.LocalEvent)
-            .filter(
-                models.LocalEvent.calendar_id == local_cal.id,
-                or_(
-                    # Non-recurring events in range
-                    (models.LocalEvent.rrule == None) & (models.LocalEvent.start < end) & (models.LocalEvent.end > start),
-                    # Recurring events: always include so we can expand
-                    models.LocalEvent.rrule != None,
-                ),
-            )
-            .all()
-        )
+        local_events = local_events_in_range(db, local_cal.id, start_dt, end_dt)
         # One grouped query for the whole calendar: a per-event lookup here
         # would be N+1 across a month view.
         att_counts = attachments_store.counts_for_events(db, [e.id for e in local_events])
@@ -461,7 +449,16 @@ def get_events(
             _refresh_if_needed(sub, db)
             all_events.extend(get_events_for_subscription(sub, start_dt, end_dt, db))
         except Exception as exc:
+            # Only reached without any cached copy. A stale copy is served
+            # without an error on purpose: the apps keep their cached events for
+            # a calendar listed in errors, so sending both would duplicate them.
             logger.error("Error fetching iCal subscription %s: %s", sub.id, exc)
+            sync_errors.append({
+                "source": "ical",
+                "name": sub.name,
+                "calendar_id": sub.id,
+                "message": "Sync fehlgeschlagen",
+            })
 
     # ── Google Calendar events ───────────────────────────
     from routers.google_router import get_google_events

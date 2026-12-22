@@ -207,11 +207,12 @@ def test_another_users_private_event_stays_redacted(client):
 
 def test_date_and_timezone_pick_the_local_day(client):
     """23:30 Berlin on the 10th is 21:30 UTC — asking for the 10th in Berlin
-    must return it, and asking for the 11th must not."""
+    must return it, and asking for the 11th must not. It ends at midnight sharp:
+    a later end would rightly put it on the 11th as well."""
     admin = register_admin(client)
     cal = _cal(client, admin)
     _event(client, admin, cal, "Spaet",
-           "2026-06-10T21:30:00+00:00", "2026-06-10T22:30:00+00:00")
+           "2026-06-10T21:30:00+00:00", "2026-06-10T22:00:00+00:00")
 
     key = _key(client, admin)["key"]
     tenth = _agenda(client, key, date="2026-06-10", tz="Europe/Berlin").json()
@@ -231,6 +232,80 @@ def test_days_extends_the_range(client):
     assert [e["title"] for e in one["events"]] == ["Heute"]
     two = _agenda(client, key, date="2026-06-10", tz="UTC", days=2).json()
     assert {e["title"] for e in two["events"]} == {"Heute", "Morgen"}
+
+
+def test_events_far_from_utc_land_on_the_local_day(client):
+    """20:00 in New York is already the next day in UTC. Comparing the stored
+    text with the requested range lost these."""
+    admin = register_admin(client)
+    cal = _cal(client, admin)
+    _event(client, admin, cal, "Dinner",
+           "2026-11-27T01:00:00.000Z", "2026-11-27T02:00:00.000Z")
+    _event(client, admin, cal, "Nachts",
+           "2026-11-25T23:15:00.000Z", "2026-11-25T23:45:00.000Z")  # 00:15 Berlin, 26th
+    key = _key(client, admin)["key"]
+
+    def titles(day, tz):
+        return [e["title"] for e in _agenda(client, key, date=day, tz=tz).json()["events"]]
+
+    assert titles("2026-11-26", "America/New_York") == ["Dinner"]
+    assert titles("2026-11-27", "America/New_York") == []
+    assert titles("2026-11-26", "Europe/Berlin") == ["Nachts"]
+    assert titles("2026-11-25", "Europe/Berlin") == []
+
+
+def test_recurring_events_stay_inside_the_range(client):
+    admin = register_admin(client)
+    cal = _cal(client, admin)
+    for body in (
+        {"title": "Daily", "start": "2026-06-01T09:00:00Z", "end": "2026-06-01T10:00:00Z"},
+        {"title": "AllDay", "start": "2026-06-01", "end": "2026-06-02", "allDay": True},
+        # Three days long: the occurrences from the 8th and 9th still run on the 10th.
+        {"title": "Long", "start": "2026-06-01T12:00:00Z", "end": "2026-06-03T12:00:00Z"},
+    ):
+        r = client.post("/api/local/events", headers=auth(admin),
+                        json={"calendar_id": cal, "rrule": "FREQ=DAILY", **body})
+        assert r.status_code == 200, r.text
+    key = _key(client, admin)["key"]
+    events = _agenda(client, key, date="2026-06-10", tz="Europe/Berlin").json()["events"]
+    starts = {}
+    for e in events:
+        starts.setdefault(e["title"], []).append(e["start"][:10])
+    assert starts == {
+        "AllDay": ["2026-06-10"],
+        "Daily": ["2026-06-10"],
+        "Long": ["2026-06-08", "2026-06-09", "2026-06-10"],
+    }
+
+
+def test_unreachable_sources_are_reported(client, monkeypatch):
+    import caldav_client
+    import models
+    from database import SessionLocal
+    from routers import ical_router
+
+    admin = register_admin(client)
+    db = SessionLocal()
+    user = db.query(models.User).first()
+    acc = models.CalDAVAccount(user_id=user.id, name="Dav", url="https://dav.example/",
+                               username="u", password="p", color="#4285f4", enabled=True)
+    acc.calendars.append(models.Calendar(cal_id="https://dav.example/c/", name="Work", enabled=True))
+    db.add(acc)
+    db.add(models.ICalSubscription(user_id=user.id, name="Feed", url="https://ics.example/a.ics",
+                                   color="#ea4335", enabled=True, refresh_minutes=60))
+    db.commit()
+    db.close()
+
+    def unreachable(*_a, **_k):
+        raise ValueError("unreachable")
+
+    monkeypatch.setattr(caldav_client, "_client", unreachable)
+    monkeypatch.setattr(ical_router, "_fetch_ics", unreachable)
+    key = _key(client, admin)["key"]
+    body = _agenda(client, key, date="2026-06-10", tz="UTC").json()
+    assert {(e["source"], e["name"]) for e in body["errors"]} == {
+        ("caldav", "u – Work"), ("ical", "Feed"),
+    }
 
 
 def test_timestamps_are_normalised_per_source():

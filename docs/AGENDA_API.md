@@ -174,9 +174,9 @@ appointments.
 "errors": [{ "source": "google", "name": "user@example.com – Work" }]
 ```
 
-Only Google and Home Assistant failures are reported reliably. An unreachable
-CalDAV server or iCal feed is currently logged on the server and does **not**
-appear here, so an empty `errors` is no proof that the day is complete.
+An iCal feed that cannot be refreshed is listed only when the server has no
+earlier copy. Otherwise that copy is served without an error, and may be out of
+date.
 
 ### Status codes
 
@@ -210,23 +210,10 @@ nothing else, and an endpoint nothing calls is dead weight.
 
 ## Known limitations
 
-The first two concern events near the edges of the range. The workaround for
-both: request `start`/`end` **in UTC**, and drop events outside the range
-yourself.
-
-```bash
-curl -H "Authorization: Bearer $KEY" \
-  "https://cal.example.com/api/agenda?start=2026-11-25T23:00:00Z&end=2026-11-26T23:00:00Z"
-```
-
-- **Recurring local events can appear a day early or late.** Occurrences are
-  expanded with one day of padding on each side, and the extra ones are not
-  removed. A daily event shows up about three times when you ask for one day.
-- **Local events near midnight can be missing or wrongly included** when the
-  range is not in UTC, which is always the case with a `tz` other than UTC.
-  Times are compared as text, without converting the offset. The affected
-  window is as large as the UTC offset: an hour or two for Berlin, but the
-  whole evening for New York.
+- **All-day events follow the clock of the requested range.** With explicit
+  `start`/`end`, give both in the user's own offset. A UTC range for a day in
+  Berlin starts at 23:00 or 22:00 the day before, and therefore also returns the
+  previous day's all-day events. `date` with `tz` is not affected.
 - **Recurring events in iCal subscriptions are not expanded.** Only the entries
   the feed itself contains are returned.
 - **Recurring local events ignore daylight saving time.** They keep their UTC

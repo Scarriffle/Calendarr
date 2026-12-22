@@ -425,7 +425,7 @@ async function fetchAndRender(force = false, silent = false) {
     const resp = await api.get(`/caldav/events?start=${fetchStart.toISOString()}&end=${fetchEnd.toISOString()}`);
     const events = resp.events || resp;
     if (resp.errors && resp.errors.length) {
-      const sourceLabels = { caldav: 'CalDAV', homeassistant: 'Home Assistant', google: 'Google' };
+      const sourceLabels = { caldav: 'CalDAV', homeassistant: 'Home Assistant', google: 'Google', ical: 'iCal' };
       for (const err of resp.errors) {
         const label = sourceLabels[err.source] || err.source || 'Kalender';
         showToast(`${label} (${err.name}): ${err.message}`, true);

@@ -58,8 +58,7 @@ curl -H "Authorization: Bearer $CALENDARR_KEY" \
 ```
 
 Parameters, fields and status codes: [AGENDA_API.md](AGENDA_API.md). Read its
-[known limitations](AGENDA_API.md#known-limitations) before you rely on exact
-day boundaries.
+[known limitations](AGENDA_API.md#known-limitations) too.
 
 ## 3. CalDAV (two-way sync)
 
@@ -146,9 +145,8 @@ Send the token with every other request: `Authorization: Bearer <access_token>`.
 
 ### 4.2 Conventions
 
-- **Times** are ISO 8601. Send UTC with `Z` (`2026-11-26T08:30:00Z`), both in
-  events and in `start`/`end` parameters. Local events are compared as text, so
-  other offsets can return the wrong events.
+- **Times** are ISO 8601, with `Z` or an offset (`2026-11-26T08:30:00Z`). A
+  time without an offset is read as UTC. In query strings, encode `+` as `%2B`.
 - **All-day events** use `YYYY-MM-DD`, and `end` is **exclusive**: a one-day
   event on the 26th ends on the 27th.
 - **Local events are stored as sent.** The server does not check that

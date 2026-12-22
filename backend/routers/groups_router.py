@@ -13,7 +13,6 @@ from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
-from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 import attachments_store
@@ -21,7 +20,9 @@ import models
 from auth import get_current_user
 from colors import HexColor, OptHexColor
 from database import get_db
-from local_events_util import build_local_event_dict, expand_recurring_local, mask_busy_event
+from local_events_util import (
+    build_local_event_dict, expand_recurring_local, local_events_in_range, mask_busy_event,
+)
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -388,17 +389,7 @@ def combined_events(
         # Editable by the requester iff it's the shared group calendar (all members
         # may write) or the requester's own calendar; everyone else's is read-only.
         read_only = not (is_group or owner_id == current_user.id)
-        events = (
-            db.query(models.LocalEvent)
-            .filter(
-                models.LocalEvent.calendar_id == cal.id,
-                or_(
-                    (models.LocalEvent.rrule == None) & (models.LocalEvent.start < end) & (models.LocalEvent.end > start),
-                    models.LocalEvent.rrule != None,
-                ),
-            )
-            .all()
-        )
+        events = local_events_in_range(db, cal.id, start_dt, end_dt)
         att_counts = attachments_store.counts_for_events(db, [e.id for e in events])
         for ev in events:
             if getattr(ev, "birthday_state", None) == "hidden":

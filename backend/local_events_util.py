@@ -14,6 +14,7 @@ from datetime import datetime as dt_datetime, date as dt_date, timedelta, timezo
 from typing import Optional
 
 from dateutil.rrule import rrulestr
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 import models
@@ -92,6 +93,58 @@ def apply_event_privacy(
     if visibility == "hidden":
         return None
     return mask_busy_event(event)
+
+
+def overlaps_range(start: str, end: str, all_day: bool, range_start, range_end) -> bool:
+    """Whether stored event times overlap the timezone-aware [range_start, range_end).
+
+    All-day events have no timezone, so they are compared with the wall clock
+    of the requested range. Unreadable values count as a match: showing a broken
+    event is better than losing it silently.
+    """
+    try:
+        if all_day:
+            ev_start = dt_datetime.fromisoformat(start[:10])
+            ev_end = dt_datetime.fromisoformat(end[:10])
+            range_start = range_start.replace(tzinfo=None)
+            range_end = range_end.replace(tzinfo=None)
+        else:
+            ev_start = dt_datetime.fromisoformat(start.replace("Z", "+00:00"))
+            ev_end = dt_datetime.fromisoformat(end.replace("Z", "+00:00"))
+            if ev_start.tzinfo is None:
+                ev_start = ev_start.replace(tzinfo=dt_timezone.utc)
+            if ev_end.tzinfo is None:
+                ev_end = ev_end.replace(tzinfo=dt_timezone.utc)
+    except (ValueError, TypeError, AttributeError):
+        return True
+    # The second half keeps zero-length events that start inside the range.
+    return ev_start < range_end and (ev_end > range_start or ev_start >= range_start)
+
+
+def local_events_in_range(db: Session, calendar_id: int, range_start, range_end) -> list:
+    """Events of a calendar that overlap the range, plus every recurring one
+    (``expand_recurring_local`` trims those).
+
+    Times are stored as text with whatever offset the client sent, so SQL can
+    only preselect: by date, padded by more than the largest UTC offset.
+    """
+    first = (range_start.astimezone(dt_timezone.utc) - timedelta(days=1)).date().isoformat()
+    last = (range_end.astimezone(dt_timezone.utc) + timedelta(days=2)).date().isoformat()
+    rows = (
+        db.query(models.LocalEvent)
+        .filter(
+            models.LocalEvent.calendar_id == calendar_id,
+            or_(
+                models.LocalEvent.rrule != None,  # noqa: E711
+                (models.LocalEvent.start < last) & (models.LocalEvent.end >= first),
+            ),
+        )
+        .all()
+    )
+    return [
+        ev for ev in rows
+        if ev.rrule or overlaps_range(ev.start, ev.end, ev.all_day, range_start, range_end)
+    ]
 
 
 def build_local_event_dict(
@@ -195,7 +248,8 @@ def expand_recurring_local(
     read_only: bool = False,
     attachment_count: int = 0,
 ) -> list:
-    """Expand a recurring LocalEvent into individual occurrences in the range."""
+    """Expand a recurring LocalEvent into the occurrences that overlap the
+    timezone-aware range."""
     results = []
     excluded = set()
     if ev.exdate:
@@ -212,15 +266,18 @@ def expand_recurring_local(
             ev_end = dt_date.fromisoformat(ev_end_str[:10])
             duration = ev_end - ev_start
             rule = rrulestr(f"RRULE:{ev.rrule}", dtstart=dt_datetime.combine(ev_start, dt_datetime.min.time()))
-            r_start = dt_datetime.combine(range_start if isinstance(range_start, dt_date) else range_start.date(), dt_datetime.min.time())
-            r_end = dt_datetime.combine(range_end if isinstance(range_end, dt_date) else range_end.date(), dt_datetime.min.time())
-            occurrences = rule.between(r_start - timedelta(days=1), r_end + timedelta(days=1), inc=True)
+            occurrences = rule.between(
+                range_start.replace(tzinfo=None) - max(duration, timedelta(0)),
+                range_end.replace(tzinfo=None), inc=True)
             for occ in occurrences:
                 occ_start = occ.date()
                 occ_key = occ_start.strftime("%Y%m%d")
                 if occ_key in excluded:
                     continue
                 occ_end = occ_start + duration
+                if not overlaps_range(occ_start.isoformat(), occ_end.isoformat(), True,
+                                      range_start, range_end):
+                    continue
                 results.append(build_local_event_dict(
                     ev, local_cal,
                     start=occ_start.isoformat(), end=occ_end.isoformat(), all_day=True,
@@ -236,18 +293,16 @@ def expand_recurring_local(
                 ev_end = ev_end.replace(tzinfo=dt_timezone.utc)
             duration = ev_end - ev_start
             rule = rrulestr(f"RRULE:{ev.rrule}", dtstart=ev_start)
-            r_start = range_start if isinstance(range_start, dt_datetime) else dt_datetime.combine(range_start, dt_datetime.min.time(), tzinfo=dt_timezone.utc)
-            r_end = range_end if isinstance(range_end, dt_datetime) else dt_datetime.combine(range_end, dt_datetime.min.time(), tzinfo=dt_timezone.utc)
-            if r_start.tzinfo is None:
-                r_start = r_start.replace(tzinfo=dt_timezone.utc)
-            if r_end.tzinfo is None:
-                r_end = r_end.replace(tzinfo=dt_timezone.utc)
-            occurrences = rule.between(r_start - timedelta(days=1), r_end + timedelta(days=1), inc=True)
+            occurrences = rule.between(
+                range_start - max(duration, timedelta(0)), range_end, inc=True)
             for occ in occurrences:
                 occ_key = occ.strftime("%Y%m%d")
                 if occ_key in excluded:
                     continue
                 occ_end = occ + duration
+                if not overlaps_range(occ.isoformat(), occ_end.isoformat(), False,
+                                      range_start, range_end):
+                    continue
                 results.append(build_local_event_dict(
                     ev, local_cal,
                     start=occ.isoformat(), end=occ_end.isoformat(), all_day=False,
@@ -256,9 +311,10 @@ def expand_recurring_local(
                 ))
     except Exception as exc:
         logger.warning("Error expanding recurring event %s: %s", ev.uid, exc)
-        # Fall back to a single event.
-        results.append(build_local_event_dict(
-            ev, local_cal, creator=creator, owner=owner, is_group_event=is_group_event,
-            read_only=read_only, attachment_count=attachment_count,
-        ))
+        # Fall back to a single event, where it belongs.
+        if overlaps_range(ev.start, ev.end, ev.all_day, range_start, range_end):
+            results.append(build_local_event_dict(
+                ev, local_cal, creator=creator, owner=owner, is_group_event=is_group_event,
+                read_only=read_only, attachment_count=attachment_count,
+            ))
     return results

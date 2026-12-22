@@ -76,14 +76,14 @@ def fetch_events(
     start: datetime,
     end: datetime,
 ) -> List[Dict]:
-    """Fetch events from a calendar within [start, end]."""
-    try:
-        client = _client(url, username, password)
-        cal = client.calendar(url=calendar_url)
-        resources = cal.date_search(start=start, end=end, expand=True)
-    except Exception as exc:
-        logger.error("Error fetching events from %s: %s", calendar_url, exc)
-        return []
+    """Fetch events from a calendar within [start, end].
+
+    Raises when the server cannot be read, so the caller can report it instead
+    of showing an empty calendar.
+    """
+    client = _client(url, username, password)
+    cal = client.calendar(url=calendar_url)
+    resources = cal.date_search(start=start, end=end, expand=True)
 
     events = []
     for resource in resources:
