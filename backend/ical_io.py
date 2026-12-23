@@ -206,9 +206,31 @@ def _parse_iso(s: str) -> datetime:
     return dt
 
 
+def _add_exdates(item: Event, ev) -> None:
+    """Write the skipped occurrences, which are stored as bare YYYYMMDD days.
+
+    For a timed event EXDATE has to name the exact start of the occurrence, so
+    the day is combined with the series' start time in the offset it is stored in.
+    """
+    days = []
+    for raw in (getattr(ev, "exdate", None) or "").split(","):
+        try:
+            days.append(datetime.strptime(raw.strip(), "%Y%m%d").date())
+        except ValueError:
+            continue
+    if not days:
+        return
+    if ev.all_day:
+        item.add("exdate", days, parameters={"VALUE": "DATE"})
+    else:
+        start = _parse_iso(ev.start)
+        item.add("exdate", [datetime.combine(d, start.timetz()).astimezone(timezone.utc)
+                            for d in days])
+
+
 def build_ics(calendar, events, *, name_cache: dict | None = None,
               attachments_by_event: dict | None = None,
-              base_url: str | None = None) -> str:
+              base_url: str | None = None, organizer: bool = True) -> str:
     """Build a VCALENDAR string for a local calendar and its events.
 
     ``attachments_by_event`` maps LocalEvent.id -> list of EventAttachment. With
@@ -240,8 +262,10 @@ def build_ics(calendar, events, *, name_cache: dict | None = None,
             item.add("dtend", end)
         else:
             try:
-                item.add("dtstart", _parse_iso(ev.start))
-                item.add("dtend", _parse_iso(ev.end))
+                # In UTC: a fixed offset would be written as TZID="UTC+02:00", a
+                # zone no client knows and the file does not define.
+                item.add("dtstart", _parse_iso(ev.start).astimezone(timezone.utc))
+                item.add("dtend", _parse_iso(ev.end).astimezone(timezone.utc))
             except ValueError:
                 continue
 
@@ -257,16 +281,19 @@ def build_ics(calendar, events, *, name_cache: dict | None = None,
             except (ValueError, TypeError):
                 logger.warning("Skipping unparsable RRULE %r on event %s", ev.rrule, ev.id)
 
+            _add_exdates(item, ev)
+
         # ORGANIZER from the creator (local user or imported name).
         organizer_name = None
-        if getattr(ev, "creator_id", None) and name_cache:
-            organizer_name = name_cache.get(ev.creator_id)
-        if not organizer_name:
-            organizer_name = getattr(ev, "creator_name_external", None)
+        if organizer:
+            if getattr(ev, "creator_id", None) and name_cache:
+                organizer_name = name_cache.get(ev.creator_id)
+            if not organizer_name:
+                organizer_name = getattr(ev, "creator_name_external", None)
         if organizer_name:
-            organizer = vCalAddress("mailto:noreply@calendarr.local")
-            organizer.params["CN"] = vText(organizer_name.replace('"', ""))
-            item.add("organizer", organizer)
+            address = vCalAddress("mailto:noreply@calendarr.local")
+            address.params["CN"] = vText(organizer_name.replace('"', ""))
+            item.add("organizer", address)
 
         # ATTACH: one line per attachment, as a URI rather than inline base64 —
         # the files are up to 10 MB each and would otherwise be copied into

@@ -1,11 +1,11 @@
-"""Minimal two-way CalDAV server for published local calendars.
+"""Minimal two-way CalDAV server for local calendars.
 
 Two ways to reach a published local calendar:
 
-1. Secret token URL (no login) — ``/dav/{token}/``.
+1. Secret token URL (no login) — ``/dav/{token}/``, only for published calendars.
 2. Username + password (HTTP Basic Auth) with principal discovery —
    ``/caldav/`` advertises the user's calendar-home-set and lists every
-   published calendar as ``/caldav/{id}/``. This is what account-based clients
+   calendar of their own as ``/caldav/{id}/``. This is what account-based clients
    (Apple Calendar, DAVx5, Thunderbird) use when you enter server + credentials.
 
 Supported methods: OPTIONS, PROPFIND, REPORT (calendar-query / calendar-multiget),
@@ -27,7 +27,7 @@ from xml.sax.saxutils import escape as xml_escape
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse, Response
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 import attachments_store
@@ -122,14 +122,14 @@ def _unauthorized() -> Response:
     return Response(status_code=401, headers={"WWW-Authenticate": 'Basic realm="Calendarr CalDAV"'})
 
 
-def _published_calendars(user: models.User, db: Session) -> list[models.LocalCalendar]:
-    return (
-        db.query(models.LocalCalendar)
-        .filter(
-            models.LocalCalendar.user_id == user.id,
-            models.LocalCalendar.caldav_published == True,  # noqa: E712
-        )
-        .all()
+def _account_calendars(user: models.User, db: Session):
+    """The calendars a signed-in client sees: all of the user's own, except those
+    hidden for good. Publishing only matters for the URL that needs no login; a
+    published calendar stays listed even when hidden."""
+    return db.query(models.LocalCalendar).filter(
+        models.LocalCalendar.user_id == user.id,
+        or_(models.LocalCalendar.sidebar_hidden.isnot(True),
+            models.LocalCalendar.caldav_published.is_(True)),
     )
 
 
@@ -153,13 +153,6 @@ def _event_href(base: str, ev: models.LocalEvent) -> str:
     return f"{base}{_resource_name(ev)}"
 
 
-def _name_cache(cal: models.LocalCalendar, db: Session) -> dict:
-    owner = db.query(models.User).filter(models.User.id == cal.user_id).first()
-    if owner:
-        return {owner.id: (owner.display_name or owner.username)}
-    return {}
-
-
 def _build_ics(cal: models.LocalCalendar, evs: list[models.LocalEvent], db: Session,
                base_url: str | None = None) -> str:
     # Without a base URL (or with public links switched off) no ATTACH is
@@ -167,7 +160,9 @@ def _build_ics(cal: models.LocalCalendar, evs: list[models.LocalEvent], db: Sess
     atts = None
     if base_url and attachments_store.PUBLIC_LINKS_ENABLED:
         atts = attachments_store.by_event(db, [e.id for e in evs])
-    return ical_io.build_ics(cal, evs, name_cache=_name_cache(cal, db),
+    # No ORGANIZER: it carries a placeholder address, so Apple Calendar takes
+    # the event for somebody else's invitation instead of the user's own.
+    return ical_io.build_ics(cal, evs, organizer=False,
                              attachments_by_event=atts, base_url=base_url)
 
 
@@ -190,6 +185,13 @@ def _collection_propstat(cal: models.LocalCalendar, base: str, *,
           <D:supported-report><D:report><C:calendar-multiget/></D:report></D:supported-report>
         </D:supported-report-set>
         <C:supported-calendar-component-set><C:comp name="VEVENT"/></C:supported-calendar-component-set>
+        <D:current-user-privilege-set>
+          <D:privilege><D:read/></D:privilege>
+          <D:privilege><D:write/></D:privilege>
+          <D:privilege><D:write-content/></D:privilege>
+          <D:privilege><D:bind/></D:privilege>
+          <D:privilege><D:unbind/></D:privilege>
+        </D:current-user-privilege-set>
         <ICAL:calendar-color>{xml_escape(cal.color or "#34a853")}</ICAL:calendar-color>
         <D:current-user-principal><D:href>{principal_href}</D:href></D:current-user-principal>
         <D:principal-URL><D:href>{principal_href}</D:href></D:principal-URL>
@@ -332,7 +334,9 @@ def _handle_put(cal: models.LocalCalendar, resource: str, body: bytes, db: Sessi
     items = parsed.get("events") or []
     if not items:
         return Response(status_code=400)
-    item = items[0]
+    # A series with a changed occurrence arrives as several VEVENTs in any
+    # order; storing the occurrence would replace the whole series with it.
+    item = next((i for i in items if not i.get("recurrence_id")), items[0])
 
     # Key by the VEVENT UID; fall back to the resource name.
     uid = item.get("uid")
@@ -444,7 +448,7 @@ async def dav_resource(token: str, resource: str, request: Request, db: Session 
 # ── Basic-Auth path (username/password): /caldav/… ────────
 
 async def _dispatch_home(request: Request, db: Session) -> Response:
-    """Principal + calendar-home-set: lists the user's published calendars."""
+    """Principal + calendar-home-set: lists the user's calendars."""
     if request.method.upper() == "OPTIONS":
         return _handle_options()
     user = _basic_auth_user(request, db)
@@ -455,7 +459,7 @@ async def _dispatch_home(request: Request, db: Session) -> Response:
     depth = request.headers.get("Depth", "0")
     parts = [_principal_propstat(user)]
     if depth != "0":
-        for cal in _published_calendars(user, db):
+        for cal in _account_calendars(user, db).all():
             parts.append(_collection_propstat(
                 cal, f"/caldav/{cal.id}/",
                 principal_href=_LOGIN_HREF, home_href=_LOGIN_HREF))
@@ -468,15 +472,7 @@ async def _dispatch_auth_calendar(request: Request, cal_id: int, resource: str, 
     user = _basic_auth_user(request, db)
     if not user:
         return _unauthorized()
-    cal = (
-        db.query(models.LocalCalendar)
-        .filter(
-            models.LocalCalendar.id == cal_id,
-            models.LocalCalendar.user_id == user.id,
-            models.LocalCalendar.caldav_published == True,  # noqa: E712
-        )
-        .first()
-    )
+    cal = _account_calendars(user, db).filter(models.LocalCalendar.id == cal_id).first()
     if not cal:
         return Response(status_code=404)
     base = f"/caldav/{cal.id}/"

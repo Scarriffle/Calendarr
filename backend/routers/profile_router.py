@@ -345,8 +345,12 @@ def create_app_password(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
-    # Show the plaintext exactly once; only the hash is stored.
-    password = secrets.token_urlsafe(18)
+    # Show the plaintext exactly once; only the hash is stored. Four groups of
+    # five without look-alikes: it often has to be typed on a phone. ~99 bits.
+    password = "-".join(
+        "".join(secrets.choice("abcdefghjkmnpqrstuvwxyz23456789") for _ in range(5))
+        for _ in range(4)
+    )
     ap = models.AppPassword(
         user_id=current_user.id,
         label=(data.label or "CalDAV")[:100],

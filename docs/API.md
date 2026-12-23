@@ -62,14 +62,15 @@ Parameters, fields and status codes: [AGENDA_API.md](AGENDA_API.md). Read its
 
 ## 3. CalDAV (two-way sync)
 
-Works with Apple Calendar, Thunderbird, DAVx5 and CalDAV libraries. Only
-**local** calendars can be published, each one individually and only by its
-owner, in the web UI. Calendars from Google, iCal, Home Assistant or another
+Works with Apple Calendar, Thunderbird, DAVx5 and CalDAV libraries. Signing in
+gives access to all **local** calendars the user owns, except those hidden
+permanently. The secret URL has to be switched on per calendar by its owner, in
+the web UI. Calendars shared with the user and calendars from Google, iCal, Home Assistant or another
 CalDAV server are not available here.
 
 | Access | URL | Authentication |
 |---|---|---|
-| Account, lists all published calendars | `https://cal.example.com/caldav/` | HTTP Basic: username + app password |
+| Account, lists all own local calendars | `https://cal.example.com/caldav/` | HTTP Basic: username + app password |
 | One calendar | `https://cal.example.com/dav/{token}/` | None. The URL is the secret and grants **read and write** |
 
 `/.well-known/caldav` redirects to `/caldav/`. App passwords are created under
@@ -77,7 +78,7 @@ CalDAV server are not available here.
 two-factor authentication is off.
 
 ```bash
-# List the published calendars
+# List the calendars
 curl -u "alice:$APP_PASSWORD" -X PROPFIND -H "Depth: 1" \
   https://cal.example.com/caldav/
 
@@ -104,7 +105,8 @@ What to know when you write a client:
 - **`If-Match` is not checked.** The last write wins.
 - **Name the resource after the event's `UID`** (`{UID}.ics`). The server
   stores events by `UID`, not by the URL you `PUT` to.
-- **One event per `PUT`.** Only the first one in the file is stored.
+- **One event per `PUT`.** Changed single occurrences of a series
+  (`RECURRENCE-ID`) are dropped.
 - **Reminders (`VALARM`) are not transferred** in either direction.
 - `PUT` returns `201` (created), `204` (updated), `400` (unreadable) or `409`
   (the UID already exists in another calendar).

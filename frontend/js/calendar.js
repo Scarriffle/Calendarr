@@ -5081,7 +5081,7 @@ function renderCalendarTable() {
         <button class="btn btn-ghost btn-sm" data-ct-share="${cal.id}">${t('share')}</button>
         <button class="btn btn-ghost btn-sm" data-ct-export="local" data-ct-id="${cal.id}" data-ct-name="${escHtml(cal.name)}">Export</button>
         <button class="btn btn-ghost btn-sm" data-ct-import="local" data-ct-id="${cal.id}">Import</button>
-        <button class="btn btn-ghost btn-sm ct-dav-toggle${pub ? ' on' : ''}" data-ct-dav-id="${cal.id}" data-ct-dav-on="${pub ? '1' : '0'}" title="${pub ? t('caldav_unpublish') : t('caldav_publish')}">CalDAV</button>
+        <button class="btn btn-ghost btn-sm ct-dav-toggle${pub ? ' on' : ''}" data-ct-dav-id="${cal.id}" data-ct-dav-on="${pub ? '1' : '0'}" title="${pub ? t('caldav_unpublish') : t('caldav_publish')}">CalDAV-Link</button>
       </td>
       <td>—</td>
       <td><button class="icon-btn mini-btn" data-ct-del="local" data-ct-id="${cal.id}">${TRASH}</button></td>
@@ -5096,12 +5096,6 @@ function renderCalendarTable() {
           <button class="btn btn-ghost btn-sm ct-dav-rotate" data-ct-dav-id="${cal.id}">${t('caldav_token_rotate')}</button>
         </div>
         <div class="ct-dav-hint">${t('caldav_hint')}</div>
-        <div class="ct-dav-box">
-          <span class="ct-dav-label">${t('caldav_login_url')}</span>
-          <input class="ct-dav-url" type="text" readonly value="${escHtml(cal.caldav_login_url || '')}">
-          <button class="btn btn-ghost btn-sm ct-dav-copy">${t('copy')}</button>
-        </div>
-        <div class="ct-dav-hint">${t('caldav_login_hint')}</div>
       </td></tr>`;
     }
   }
@@ -5345,9 +5339,6 @@ function renderCalendarTable() {
         const updated = await api.put(`/local/calendars/${id}`, { caldav_published: newVal });
         cal.caldav_published = updated.caldav_published;
         cal.caldav_url = updated.caldav_url;
-        // The response carries both URLs; dropping this one left the
-        // "with login" field blank until the next full page load.
-        cal.caldav_login_url = updated.caldav_login_url;
         renderCalendarTable();
       } catch (e) { showToast(e.message, true); }
     });
@@ -5367,7 +5358,6 @@ function renderCalendarTable() {
       try {
         const updated = await api.post(`/local/calendars/${id}/dav-token/rotate`);
         cal.caldav_url = updated.caldav_url;
-        cal.caldav_login_url = updated.caldav_login_url;
         renderCalendarTable();
         showToast(t('caldav_token_rotated'));
       } catch (e) { showToast(e.message, true); }
@@ -6147,6 +6137,16 @@ function initAppPasswords() {
   const newBox = document.getElementById('app-pw-new');
   newBox.classList.add('hidden');
   document.getElementById('app-pw-new-value').textContent = '';
+
+  // The bare host is enough (/.well-known/caldav leads on) and keeps iOS from
+  // filling in "port 0", which it does for a full URL.
+  const server = location.protocol === 'https:' && !location.port
+    ? location.hostname : `${location.origin}/caldav/`;
+  document.getElementById('dav-server').textContent = server;
+  document.getElementById('dav-user').textContent =
+    JSON.parse(localStorage.getItem('user') || '{}').username || '';
+  document.getElementById('dav-server-copy').onclick = () =>
+    navigator.clipboard.writeText(server).then(() => showToast(t('caldav_url_copied')));
 
   const load = async () => {
     try {
