@@ -63,14 +63,14 @@ Parameters, fields and status codes: [AGENDA_API.md](AGENDA_API.md). Read its
 ## 3. CalDAV (two-way sync)
 
 Works with Apple Calendar, Thunderbird, DAVx5 and CalDAV libraries. Signing in
-gives access to all **local** calendars the user owns, except those hidden
-permanently. The secret URL has to be switched on per calendar by its owner, in
-the web UI. Calendars shared with the user and calendars from Google, iCal, Home Assistant or another
-CalDAV server are not available here.
+gives access to the **local** calendars the user owns and has ticked under
+**Settings → Calendars** (on by default). The secret URL is switched on
+separately, per calendar. Calendars shared with the user and calendars from
+Google, iCal, Home Assistant or another CalDAV server are not available here.
 
 | Access | URL | Authentication |
 |---|---|---|
-| Account, lists all own local calendars | `https://cal.example.com/caldav/` | HTTP Basic: username + app password |
+| Account, lists the ticked calendars | `https://cal.example.com/caldav/` | HTTP Basic: username + app password |
 | One calendar | `https://cal.example.com/dav/{token}/` | None. The URL is the secret and grants **read and write** |
 
 `/.well-known/caldav` redirects to `/caldav/`. App passwords are created under
@@ -312,7 +312,7 @@ Local calendars:
 | Method | Path | Notes |
 |---|---|---|
 | `POST` | `/api/local/calendars` | `{"name": "Work", "color": "#4285f4"}` |
-| `PUT` | `/api/local/calendars/{id}` | Owner only. For example `name`, `color`, `enabled`, `caldav_published`. While published, the response contains `caldav_url` and `caldav_login_url` |
+| `PUT` | `/api/local/calendars/{id}` | Owner only. For example `name`, `color`, `enabled`, `caldav_login` (listed for a CalDAV login), `caldav_published` (secret URL). While published, the response contains `caldav_url` and `caldav_login_url` |
 | `DELETE` | `/api/local/calendars/{id}` | Owner only. Deletes all its events and attachments |
 | `GET` | `/api/local/calendars/{id}/export` | Download as `.ics` |
 | `POST` | `/api/local/calendars/{id}/import` | Multipart field `file`, `.ics` up to 5 MB. Returns `imported`, `skipped`, `errors`. Existing UIDs are skipped, not updated |

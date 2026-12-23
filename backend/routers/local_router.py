@@ -39,6 +39,7 @@ class CalendarUpdate(BaseModel):
     sidebar_hidden: Optional[bool] = None
     reminders_enabled: Optional[bool] = None
     caldav_published: Optional[bool] = None
+    caldav_login: Optional[bool] = None
     is_birthday: Optional[bool] = None
     birthday_notify_days_before: Optional[int] = None
     birthday_delete_in_contact: Optional[bool] = None
@@ -100,6 +101,7 @@ def _cal_dict(cal: models.LocalCalendar, *, owned: bool = True,
         "reminders_enabled": bool(cal.reminders_enabled)
         if reminders_override is None else reminders_override,
         "caldav_published": bool(cal.caldav_published),
+        "caldav_login": bool(cal.caldav_login) and owned,
         "is_birthday": bool(cal.is_birthday),
         "birthday_notify_days_before": cal.birthday_notify_days_before,
         "birthday_delete_in_contact": bool(cal.birthday_delete_in_contact),
@@ -311,6 +313,8 @@ def update_calendar(
         )
     if data.birthday_delete_in_contact is not None:
         cal.birthday_delete_in_contact = data.birthday_delete_in_contact
+    if data.caldav_login is not None:
+        cal.caldav_login = data.caldav_login
     if data.caldav_published is not None:
         cal.caldav_published = data.caldav_published
         if data.caldav_published:

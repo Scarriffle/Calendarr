@@ -290,6 +290,16 @@ def _migrate():
                 logging.info("Migration: added %s to local_calendars", col)
             except Exception:
                 pass
+        # Which calendars a CalDAV login lists. Calendars hidden for good start
+        # unticked; the UPDATE only runs when the column is new.
+        try:
+            conn.execute(text("ALTER TABLE local_calendars ADD COLUMN caldav_login BOOLEAN DEFAULT 1 NOT NULL"))
+            conn.execute(text("UPDATE local_calendars SET caldav_login = 0 "
+                              "WHERE sidebar_hidden = 1 AND caldav_published = 0"))
+            conn.commit()
+            logging.info("Migration: added caldav_login to local_calendars")
+        except Exception:
+            pass
         try:
             conn.execute(text("ALTER TABLE local_events ADD COLUMN etag VARCHAR(32)"))
             conn.commit()

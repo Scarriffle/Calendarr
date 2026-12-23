@@ -250,6 +250,8 @@ class LocalCalendar(Base):
     sidebar_hidden = Column(Boolean, default=False, nullable=False)
     # Whether events of this calendar generate reminders/notifications on clients.
     reminders_enabled = Column(Boolean, default=True, nullable=False)
+    # Listed when the owner signs in with a CalDAV client (/caldav/).
+    caldav_login = Column(Boolean, default=True, nullable=False)
     # CalDAV publishing (opt-in): expose this calendar as a two-way CalDAV
     # collection reachable via a secret token URL. dav_ctag changes on every
     # event write so clients detect changes; rotating the token revokes access.

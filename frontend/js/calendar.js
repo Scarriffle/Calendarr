@@ -5065,6 +5065,9 @@ function renderCalendarTable() {
   const dot  = (color, fb) =>
     `<span class="ct-dot" style="background:${color || fb}"></span>`;
 
+  const davLogin = cal =>
+    `<label class="ct-dav-login" title="${escHtml(t('dav_select'))}"><input type="checkbox" data-ct-dav-login="${cal.id}" ${cal.caldav_login ? 'checked' : ''} /> CalDAV</label>`;
+
   let rows = '';
 
   // Local calendars I own. Calendars shared WITH me (owned === false) are shown
@@ -5083,7 +5086,7 @@ function renderCalendarTable() {
         <button class="btn btn-ghost btn-sm" data-ct-import="local" data-ct-id="${cal.id}">Import</button>
         <button class="btn btn-ghost btn-sm ct-dav-toggle${pub ? ' on' : ''}" data-ct-dav-id="${cal.id}" data-ct-dav-on="${pub ? '1' : '0'}" title="${pub ? t('caldav_unpublish') : t('caldav_publish')}">CalDAV-Link</button>
       </td>
-      <td>—</td>
+      <td>${davLogin(cal)}</td>
       <td><button class="icon-btn mini-btn" data-ct-del="local" data-ct-id="${cal.id}">${TRASH}</button></td>
     </tr>`;
     rowCount++;
@@ -5098,6 +5101,21 @@ function renderCalendarTable() {
         <div class="ct-dav-hint">${t('caldav_hint')}</div>
       </td></tr>`;
     }
+  }
+
+  // Group calendars I own: managed under Groups, but they are mine to sync.
+  for (const cal of state.localCalendars) {
+    if (!cal.group || cal.owned === false) continue;
+    rows += `<tr>
+      <td>${dot(cal.color, '#34a853')}${escHtml(cal.name)}</td>
+      <td class="ct-src">${t('groups_title')}</td>
+      <td>—</td>
+      <td>${rem('local', cal.id, cal.reminders_enabled !== false)}</td>
+      <td>—</td>
+      <td>${davLogin(cal)}</td>
+      <td>—</td>
+    </tr>`;
+    rowCount++;
   }
 
   // iCal subscriptions
@@ -5326,6 +5344,21 @@ function renderCalendarTable() {
   // Share a calendar with specific users (person-to-person)
   container.querySelectorAll('[data-ct-share]').forEach(btn => {
     btn.addEventListener('click', () => openShareModal(parseInt(btn.dataset.ctShare)));
+  });
+
+  // Which calendars a CalDAV login lists
+  container.querySelectorAll('[data-ct-dav-login]').forEach(cb => {
+    cb.addEventListener('change', async () => {
+      const id = parseInt(cb.dataset.ctDavLogin);
+      try {
+        await api.put(`/local/calendars/${id}`, { caldav_login: cb.checked });
+        const cal = state.localCalendars.find(c => c.id === id);
+        if (cal) cal.caldav_login = cb.checked;
+      } catch (e) {
+        cb.checked = !cb.checked;
+        showToast(e.message, true);
+      }
+    });
   });
 
   // CalDAV publishing

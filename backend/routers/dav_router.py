@@ -4,8 +4,8 @@ Two ways to reach a published local calendar:
 
 1. Secret token URL (no login) — ``/dav/{token}/``, only for published calendars.
 2. Username + password (HTTP Basic Auth) with principal discovery —
-   ``/caldav/`` advertises the user's calendar-home-set and lists every
-   calendar of their own as ``/caldav/{id}/``. This is what account-based clients
+   ``/caldav/`` advertises the user's calendar-home-set and lists their own
+   calendars that are ticked for it as ``/caldav/{id}/``. This is what account-based clients
    (Apple Calendar, DAVx5, Thunderbird) use when you enter server + credentials.
 
 Supported methods: OPTIONS, PROPFIND, REPORT (calendar-query / calendar-multiget),
@@ -27,7 +27,7 @@ from xml.sax.saxutils import escape as xml_escape
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse, Response
-from sqlalchemy import func, or_
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 import attachments_store
@@ -123,13 +123,11 @@ def _unauthorized() -> Response:
 
 
 def _account_calendars(user: models.User, db: Session):
-    """The calendars a signed-in client sees: all of the user's own, except those
-    hidden for good. Publishing only matters for the URL that needs no login; a
-    published calendar stays listed even when hidden."""
+    """The user's own calendars that are ticked for CalDAV. Publishing is
+    separate: it only controls the URL that needs no login."""
     return db.query(models.LocalCalendar).filter(
         models.LocalCalendar.user_id == user.id,
-        or_(models.LocalCalendar.sidebar_hidden.isnot(True),
-            models.LocalCalendar.caldav_published.is_(True)),
+        models.LocalCalendar.caldav_login.is_(True),
     )
 
 

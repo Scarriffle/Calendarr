@@ -28,17 +28,17 @@ def _names(client, *login):
     return re.findall(r"/caldav/\d+/</D:href>.*?<D:displayname>(.*?)</", r.text, re.S)
 
 
-def test_login_lists_own_calendars_without_publishing(client):
+def test_login_lists_the_ticked_own_calendars(client):
     admin = register_admin(client)
     _calendar(client, admin, "Privat")
-    hidden = _calendar(client, admin, "Weg")
-    client.put(f"/api/local/calendars/{hidden}", headers=auth(admin), json={"sidebar_hidden": True})
+    unticked = _calendar(client, admin, "Weg")
+    client.put(f"/api/local/calendars/{unticked}", headers=auth(admin), json={"caldav_login": False})
     _, bob = create_user(client, admin, "bob")
     foreign = _calendar(client, bob, "Fremd")
 
     assert _names(client, "admin", "pw") == ["Privat"]
     assert client.get(f"/caldav/{foreign}/", auth=("admin", "pw")).status_code == 404
-    assert client.get(f"/caldav/{hidden}/", auth=("admin", "pw")).status_code == 404
+    assert client.get(f"/caldav/{unticked}/", auth=("admin", "pw")).status_code == 404
 
 
 def test_app_password_opens_the_account(client):
