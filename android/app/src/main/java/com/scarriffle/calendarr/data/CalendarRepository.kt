@@ -355,10 +355,13 @@ class CalendarRepository @Inject constructor(
         }
     }
 
-    /** Toggle a calendar's server-side visibility (caldav/google/homeassistant only). */
+    /** Hide a calendar for good on every client, or show it again. A local
+     *  calendar can only be changed by its owner. */
     suspend fun setCalendarSidebarHidden(source: String, calendarId: Int, hidden: Boolean) = guarded {
         val body = jsonBody("enabled" to !hidden, "sidebar_hidden" to hidden)
         when (source) {
+            "local" -> api.updateLocalCalendar(calendarId, body).ensureSuccess()
+            "ical" -> api.updateICalSubscription(calendarId, body).ensureSuccess()
             "caldav" -> api.updateCalDAVCalendar(calendarId, body).ensureSuccess()
             "google" -> api.updateGoogleCalendar(calendarId, body).ensureSuccess()
             "homeassistant" -> api.updateHACalendar(calendarId, body).ensureSuccess()
@@ -393,7 +396,7 @@ class CalendarRepository @Inject constructor(
         runCatching { api.getCalDAVAccounts() }.getOrDefault(emptyList())
             .filter { it.enabled }
             .forEach { acc ->
-                acc.calendars.orEmpty().filter { it.enabled }.forEach { cal ->
+                acc.calendars.orEmpty().filter { !it.sidebarHidden }.forEach { cal ->
                     result += WritableCalendar(
                         "caldav-${cal.id}", "${acc.name} – ${cal.name}",
                         cal.color ?: acc.color, "caldav", cal.id,
@@ -401,7 +404,7 @@ class CalendarRepository @Inject constructor(
                 }
             }
         runCatching { api.getGoogleAccounts() }.getOrDefault(emptyList()).forEach { acc ->
-            acc.calendars.orEmpty().filter { it.enabled }.forEach { cal ->
+            acc.calendars.orEmpty().filter { !it.sidebarHidden }.forEach { cal ->
                 result += WritableCalendar(
                     "google-${cal.id}", "${acc.email} – ${cal.name}",
                     cal.color ?: "#4285f4", "google", cal.id,
@@ -409,7 +412,7 @@ class CalendarRepository @Inject constructor(
             }
         }
         runCatching { api.getHomeAssistantAccounts() }.getOrDefault(emptyList()).forEach { acc ->
-            acc.calendars.orEmpty().filter { it.enabled }.forEach { cal ->
+            acc.calendars.orEmpty().filter { !it.sidebarHidden }.forEach { cal ->
                 result += WritableCalendar(
                     "ha-${cal.id}", "${acc.name} – ${cal.name}",
                     cal.color ?: "#46bdc6", "homeassistant", cal.id,

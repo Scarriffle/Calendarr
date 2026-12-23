@@ -215,6 +215,11 @@ curl -H "Authorization: Bearer $TOKEN" \
 }
 ```
 
+Calendars with `sidebar_hidden` (hidden permanently) are always left out.
+`enabled` is only the checkbox in the web UI: add `enabled_only=true` to leave
+out unticked calendars too, as the web UI and the Agenda API do. The search
+accepts the same parameter.
+
 All sources provide `id`, `url`, `title`, `start`, `end`, `allDay`, `location`,
 `description`, `color`, `calendar_id`, `calendar_name`, `calendarColor` and
 `source`. Treat everything else as optional. Some events also carry

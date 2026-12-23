@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.scarriffle.calendarr.ui.calendar.calendarKey
 import com.scarriffle.calendarr.domain.model.LocalCalendar
 import com.scarriffle.calendarr.ui.L10n
 import com.scarriffle.calendarr.ui.LocalLang
@@ -117,9 +118,18 @@ fun AccountsScreen(
         }
     }
 
-    // Calendars permanently hidden ("banished") on the server — offered for
-    // re-enabling. Derived from the loaded account lists' sidebar_hidden flags.
+    // Permanently hidden ("banished") calendars, offered for re-enabling. From
+    // the server's sidebar_hidden flags; calendars shared by someone else have
+    // no flag of their own and are only hidden on this device.
     val banishedCals: List<BanishedCalendar> = buildList {
+        vm.local.filter {
+            if (it.owned) it.sidebarHidden else calendarKey("local", it.id.toString()) in vm.banishedKeys
+        }.forEach {
+            add(BanishedCalendar("local", it.id, if (it.owned) it.name else it.sharedBy ?: it.name, it.color))
+        }
+        vm.ical.filter { it.sidebarHidden }.forEach {
+            add(BanishedCalendar("ical", it.id, it.name, it.color))
+        }
         vm.caldav.forEach { acc ->
             acc.calendars.orEmpty().filter { it.sidebarHidden }.forEach {
                 add(BanishedCalendar("caldav", it.id, "${acc.name} – ${it.name}", it.color ?: acc.color))

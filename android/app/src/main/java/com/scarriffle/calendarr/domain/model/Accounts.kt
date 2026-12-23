@@ -38,6 +38,7 @@ data class LocalCalendar(
     @Json(name = "reminders_enabled") val remindersEnabled: Boolean = true,
     @Json(name = "is_birthday") val isBirthday: Boolean = false,
     @Json(name = "birthday_notify_days_before") val birthdayNotifyDaysBefore: Int? = null,
+    @Json(name = "sidebar_hidden") val sidebarHidden: Boolean = false,
 )
 
 @JsonClass(generateAdapter = false)
@@ -49,6 +50,7 @@ data class ICalSubscription(
     val enabled: Boolean = true,
     @Json(name = "refresh_minutes") val refreshMinutes: Int = 60,
     @Json(name = "last_fetched") val lastFetched: String? = null,
+    @Json(name = "sidebar_hidden") val sidebarHidden: Boolean = false,
     @Json(name = "reminders_enabled") val remindersEnabled: Boolean = true,
 )
 

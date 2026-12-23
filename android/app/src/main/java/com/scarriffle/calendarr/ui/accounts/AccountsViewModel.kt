@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.scarriffle.calendarr.ui.calendar.calendarKey
+import com.scarriffle.calendarr.data.SettingsStore
 import com.scarriffle.calendarr.data.CalendarRepository
 import com.scarriffle.calendarr.domain.model.CalDAVAccount
 import com.scarriffle.calendarr.domain.model.CalendarShareEntry
@@ -20,6 +22,7 @@ import javax.inject.Inject
 @HiltViewModel
 class AccountsViewModel @Inject constructor(
     private val repository: CalendarRepository,
+    private val settingsStore: SettingsStore,
 ) : ViewModel() {
 
     var loading by mutableStateOf(true)
@@ -38,6 +41,10 @@ class AccountsViewModel @Inject constructor(
     var homeAssistant by mutableStateOf<List<HomeAssistantAccount>>(emptyList())
         private set
 
+    /** Calendars hidden for good on this device ("source:id"). */
+    var banishedKeys by mutableStateOf(settingsStore.banishedCalendarKeys)
+        private set
+
     init { load() }
 
     fun load() {
@@ -49,6 +56,7 @@ class AccountsViewModel @Inject constructor(
             ical = runCatching { repository.getICalSubscriptions() }.getOrDefault(emptyList())
             google = runCatching { repository.getGoogleAccounts() }.getOrDefault(emptyList())
             homeAssistant = runCatching { repository.getHomeAssistantAccounts() }.getOrDefault(emptyList())
+            banishedKeys = settingsStore.banishedCalendarKeys
             loading = false
         }
     }
@@ -108,7 +116,13 @@ class AccountsViewModel @Inject constructor(
     /** Lift the server-side sidebar_hidden flag so a banished calendar reappears.
      *  `onChanged` triggers the calendar screen's reconcile + refetch. */
     fun unbanishCalendar(source: String, calendarId: Int, onChanged: () -> Unit) =
-        mutate(onChanged) { repository.setCalendarSidebarHidden(source, calendarId, hidden = false) }
+        mutate(onChanged) {
+            // A calendar shared by someone else is only hidden on this device.
+            if (source != "local" || local.any { it.id == calendarId && it.owned }) {
+                repository.setCalendarSidebarHidden(source, calendarId, hidden = false)
+            }
+            settingsStore.banishedCalendarKeys -= calendarKey(source, calendarId.toString())
+        }
 
     // ---- Sharing ----
 

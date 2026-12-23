@@ -283,8 +283,27 @@ class CalendarStore {
         publishWidgetSnapshot()
     }
 
+    /// `keys` with the server's `sidebar_hidden` flags applied: the server wins
+    /// for every calendar it returned. Local calendars shared with this user are
+    /// left alone — the flag belongs to their owner, so hiding them is per device.
+    static func applyingServerHidden(to keys: Set<String>, caldav: [CalDAVAccount], google: [GoogleAccount],
+                                     ha: [HomeAssistantAccount], ical: [ICalSubscription],
+                                     local: [LocalCalendar]) -> Set<String> {
+        var b = keys
+        func apply(_ source: String, _ id: Int, _ hidden: Bool) {
+            let key = calendarKey(source: source, calendarId: "\(id)")
+            if hidden { b.insert(key) } else { b.remove(key) }
+        }
+        for acc in caldav { for cal in acc.calendars ?? [] { apply("caldav", cal.id, cal.sidebarHidden) } }
+        for acc in google { for cal in acc.calendars ?? [] { apply("google", cal.id, cal.sidebarHidden) } }
+        for acc in ha     { for cal in acc.calendars ?? [] { apply("homeassistant", cal.id, cal.sidebarHidden) } }
+        for sub in ical   { apply("ical", sub.id, sub.sidebarHidden) }
+        for cal in local where cal.owned { apply("local", cal.id, cal.sidebarHidden) }
+        return b
+    }
+
     /// Reconcile the local "banished" set with the server's per-calendar
-    /// `sidebar_hidden` flags (server wins for CalDAV / Google / HA). Returns
+    /// `sidebar_hidden` flags (see `applyingServerHidden`). Returns
     /// `true` if the set changed, so the caller can force a refetch.
     ///
     /// This closes the sync gap where hiding/showing a calendar on the web (or
@@ -298,18 +317,11 @@ class CalendarStore {
         async let g = (try? await api.getGoogleAccounts()) ?? []
         async let h = (try? await api.getHomeAssistantAccounts()) ?? []
         async let i = (try? await api.getICalSubscriptions()) ?? []
-        let (caldav, google, ha, ical) = await (c, g, h, i)
+        async let l = (try? await api.getLocalCalendars()) ?? []
+        let (caldav, google, ha, ical, local) = await (c, g, h, i, l)
 
-        var b = banishedCalendarKeys
-        func applyServerHidden(_ source: String, _ id: Int, _ hidden: Bool) {
-            let key = Self.calendarKey(source: source, calendarId: "\(id)")
-            if hidden { b.insert(key) } else { b.remove(key) }
-        }
-        for acc in caldav { for cal in acc.calendars ?? [] { applyServerHidden("caldav", cal.id, cal.sidebarHidden) } }
-        for acc in google { for cal in acc.calendars ?? [] { applyServerHidden("google", cal.id, cal.sidebarHidden) } }
-        for acc in ha     { for cal in acc.calendars ?? [] { applyServerHidden("homeassistant", cal.id, cal.sidebarHidden) } }
-        for sub in ical   { applyServerHidden("ical", sub.id, sub.sidebarHidden) }
-
+        let b = Self.applyingServerHidden(to: banishedCalendarKeys, caldav: caldav, google: google,
+                                          ha: ha, ical: ical, local: local)
         guard b != banishedCalendarKeys else { return false }
         banishedCalendarKeys = b
         Self.saveBanishedKeys(b)
@@ -362,7 +374,7 @@ class CalendarStore {
     }
 
     /// Sources whose visibility is backed by the server's `sidebar_hidden`.
-    static let serverManagedSources: Set<String> = ["caldav", "google", "homeassistant", "ical"]
+    static let serverManagedSources: Set<String> = ["caldav", "google", "homeassistant", "ical", "local"]
 
     var userCalendar: Calendar {
         var cal = Calendar.current
@@ -695,7 +707,7 @@ class CalendarStore {
             result.append(WritableCalendar(id: "local-\(cal.id)", name: cal.name, color: cal.color, source: "local", numericId: cal.id))
         }
         for acc in caldavAccs where acc.enabled {
-            for cal in acc.calendars ?? [] where cal.enabled {
+            for cal in acc.calendars ?? [] where !cal.sidebarHidden {
                 result.append(WritableCalendar(id: "caldav-\(cal.id)", name: "\(acc.name) – \(cal.name)", color: cal.color ?? acc.color, source: "caldav", numericId: cal.id))
             }
         }

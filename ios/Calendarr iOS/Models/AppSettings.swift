@@ -149,9 +149,11 @@ struct LocalCalendar: Codable, Identifiable {
     var isBirthday: Bool = false
     // Days before a birthday to remind (0 = on the day). nil = no reminder.
     var birthdayNotifyDaysBefore: Int? = nil
+    var sidebarHidden: Bool = false
 
     enum CodingKeys: String, CodingKey {
         case id, name, color, enabled, owned, permission, group
+        case sidebarHidden = "sidebar_hidden"
         case sharedBy = "shared_by"
         case remindersEnabled = "reminders_enabled"
         case isBirthday = "is_birthday"
@@ -171,6 +173,7 @@ struct LocalCalendar: Codable, Identifiable {
         remindersEnabled = try c.decodeIfPresent(Bool.self, forKey: .remindersEnabled) ?? true
         isBirthday = try c.decodeIfPresent(Bool.self, forKey: .isBirthday) ?? false
         birthdayNotifyDaysBefore = try c.decodeIfPresent(Int.self, forKey: .birthdayNotifyDaysBefore)
+        sidebarHidden = try c.decodeIfPresent(Bool.self, forKey: .sidebarHidden) ?? false
     }
 }
 

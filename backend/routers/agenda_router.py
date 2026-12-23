@@ -151,6 +151,7 @@ def agenda(
         end=end_dt.isoformat(),
         db=db,
         current_user=api_key.user,
+        enabled_only=True,
     )
     events = payload.get("events") or []
 

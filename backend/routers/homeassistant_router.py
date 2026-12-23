@@ -358,8 +358,9 @@ def _parse_ha_event(ev: dict, cal_db_id: int, cal_name: str, cal_color: str) -> 
     }
 
 
-def get_ha_events(account: models.HomeAssistantAccount, start_dt: datetime, end_dt: datetime, db: Session) -> tuple:
-    """Fetch events from all enabled HA calendars for an account.
+def get_ha_events(account: models.HomeAssistantAccount, start_dt: datetime, end_dt: datetime, db: Session,
+                  *, enabled_only: bool = False) -> tuple:
+    """Fetch events from all visible HA calendars for an account.
 
     Returns (events, errors) — errors is a list of
     {"source": "homeassistant", "name": ..., "calendar_id": ..., "message": ...}
@@ -375,7 +376,7 @@ def get_ha_events(account: models.HomeAssistantAccount, start_dt: datetime, end_
         # (and preserve that calendar's cached events instead of wiping it).
         logger.error("HA token error for %s: %s", account.name, exc)
         for cal in account.calendars:
-            if not cal.enabled or cal.sidebar_hidden:
+            if cal.sidebar_hidden or (enabled_only and not cal.enabled):
                 continue
             errors.append({
                 "source": "homeassistant",
@@ -385,7 +386,7 @@ def get_ha_events(account: models.HomeAssistantAccount, start_dt: datetime, end_
             })
         return all_events, errors
     for cal in account.calendars:
-        if not cal.enabled or cal.sidebar_hidden:
+        if cal.sidebar_hidden or (enabled_only and not cal.enabled):
             continue
         try:
             raw = _ha_get_events(account.url, token, cal.entity_id, start_dt, end_dt)

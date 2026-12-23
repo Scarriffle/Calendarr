@@ -305,7 +305,7 @@ function prefetchIfNeeded(viewStart, viewEnd) {
     eventCache._fwdPending = true;
     const from = new Date(eventCache.end);
     const to   = new Date(eventCache.end.getTime() + PREFETCH_EXT);
-    api.get(`/caldav/events?start=${from.toISOString()}&end=${to.toISOString()}`)
+    api.get(`/caldav/events?enabled_only=true&start=${from.toISOString()}&end=${to.toISOString()}`)
       .then(r => { _mergeEvents(r.events || r); eventCache.end = to; })
       .catch(() => {})
       .finally(() => { eventCache._fwdPending = false; });
@@ -315,7 +315,7 @@ function prefetchIfNeeded(viewStart, viewEnd) {
     eventCache._bwdPending = true;
     const from = new Date(eventCache.start.getTime() - PREFETCH_EXT);
     const to   = new Date(eventCache.start);
-    api.get(`/caldav/events?start=${from.toISOString()}&end=${to.toISOString()}`)
+    api.get(`/caldav/events?enabled_only=true&start=${from.toISOString()}&end=${to.toISOString()}`)
       .then(r => { _mergeEvents(r.events || r); eventCache.start = from; })
       .catch(() => {})
       .finally(() => { eventCache._bwdPending = false; });
@@ -422,7 +422,7 @@ async function fetchAndRender(force = false, silent = false) {
 
   if (!silent) showLoading();
   try {
-    const resp = await api.get(`/caldav/events?start=${fetchStart.toISOString()}&end=${fetchEnd.toISOString()}`);
+    const resp = await api.get(`/caldav/events?enabled_only=true&start=${fetchStart.toISOString()}&end=${fetchEnd.toISOString()}`);
     const events = resp.events || resp;
     if (resp.errors && resp.errors.length) {
       const sourceLabels = { caldav: 'CalDAV', homeassistant: 'Home Assistant', google: 'Google', ical: 'iCal' };
@@ -950,7 +950,11 @@ function renderCalendarList() {
         if (cal && cal.owned === false) {
           setHiddenLocalCal(calId, !cb.checked);
         } else {
-          await api.put(`/local/calendars/${calId}`, { enabled: cb.checked });
+          // A group calendar stays listed here even when an app hid it for good,
+          // so ticking it has to lift that too.
+          await api.put(`/local/calendars/${calId}`,
+            cb.checked ? { enabled: true, sidebar_hidden: false } : { enabled: false });
+          if (cal && cb.checked) cal.sidebar_hidden = false;
         }
         if (cal) cal.enabled = cb.checked;
         cacheCalId = `local-${calId}`;
@@ -1385,7 +1389,7 @@ function bindSearch() {
     const mine = ++seq;
     out.innerHTML = `<div class="search-empty">${escHtml(t('search_running'))}</div>`;
     try {
-      const resp = await api.get(`/caldav/events/search?q=${encodeURIComponent(q)}`);
+      const resp = await api.get(`/caldav/events/search?enabled_only=true&q=${encodeURIComponent(q)}`);
       if (mine !== seq) return;
       render(resp);
     } catch (e) {

@@ -86,15 +86,9 @@ final class CalendarListModel {
         async let h = (try? await api.getHomeAssistantAccounts()) ?? []
         let (caldavAccounts, localCalendars, icalSubs, googleAccounts, haAccounts) = await (c, l, i, g, h)
 
-        var b = store.banishedCalendarKeys
-        func applyServerHidden(_ source: String, _ id: Int, _ hidden: Bool) {
-            let key = CalendarStore.calendarKey(source: source, calendarId: "\(id)")
-            if hidden { b.insert(key) } else { b.remove(key) }
-        }
-        for acc in caldavAccounts { for cal in acc.calendars ?? [] { applyServerHidden("caldav", cal.id, cal.sidebarHidden) } }
-        for acc in googleAccounts { for cal in acc.calendars ?? [] { applyServerHidden("google", cal.id, cal.sidebarHidden) } }
-        for acc in haAccounts     { for cal in acc.calendars ?? [] { applyServerHidden("homeassistant", cal.id, cal.sidebarHidden) } }
-        for sub in icalSubs       { applyServerHidden("ical", sub.id, sub.sidebarHidden) }
+        let b = CalendarStore.applyingServerHidden(
+            to: store.banishedCalendarKeys, caldav: caldavAccounts, google: googleAccounts,
+            ha: haAccounts, ical: icalSubs, local: localCalendars)
         store.setBanishedCalendars(b)
         banished = b
 

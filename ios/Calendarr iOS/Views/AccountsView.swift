@@ -415,8 +415,8 @@ struct AccountsView: View {
     }
 
     /// Re-show a banished calendar. For server-backed sources this clears the
-    /// server's sidebar_hidden (re-enabling the calendar); for local/ical it's
-    /// just the local set.
+    /// server's sidebar_hidden (re-enabling the calendar). For a local calendar
+    /// shared by someone else the server refuses that, and the local set decides.
     private func unbanish(_ key: String) {
         banishedKeys.remove(key)
         CalendarStore.saveBanishedKeys(banishedKeys)
@@ -516,16 +516,9 @@ struct AccountsView: View {
         async let h = (try? await api.getHomeAssistantAccounts()) ?? []
         (caldavAccounts, localCalendars, icalSubs, googleAccounts, haAccounts) = await (c, l, i, g, h)
 
-        // Reconcile banished list with the server's sidebar_hidden (server wins
-        // for CalDAV/Google/HA; local/ical keep their local state).
-        var b = banishedKeys
-        func applyServerHidden(_ source: String, _ id: Int, _ hidden: Bool) {
-            let key = CalendarStore.calendarKey(source: source, calendarId: "\(id)")
-            if hidden { b.insert(key) } else { b.remove(key) }
-        }
-        for acc in caldavAccounts { for cal in acc.calendars ?? [] { applyServerHidden("caldav", cal.id, cal.sidebarHidden) } }
-        for acc in googleAccounts { for cal in acc.calendars ?? [] { applyServerHidden("google", cal.id, cal.sidebarHidden) } }
-        for acc in haAccounts     { for cal in acc.calendars ?? [] { applyServerHidden("homeassistant", cal.id, cal.sidebarHidden) } }
+        let b = CalendarStore.applyingServerHidden(
+            to: banishedKeys, caldav: caldavAccounts, google: googleAccounts,
+            ha: haAccounts, ical: icalSubs, local: localCalendars)
         if b != banishedKeys {
             banishedKeys = b
             CalendarStore.saveBanishedKeys(b)

@@ -512,3 +512,43 @@ def test_combined_view_read_only_for_other_members(client):
             client.get(f"/api/groups/{gid}/combined", headers=auth(b_tok), params=RANGE).json()["events"]}
     assert by_b["Bobs Termin"].get("read_only") is not True
     assert by_b["Gruppentermin"].get("read_only") is not True
+
+
+def _event_titles(client, token, **params):
+    r = client.get("/api/caldav/events", headers=auth(token), params={**RANGE, **params})
+    assert r.status_code == 200, r.text
+    return [e["title"] for e in r.json()["events"]]
+
+
+def test_web_checkbox_does_not_withhold_events_from_the_apps(client):
+    """`enabled` is the web's own checkbox. The apps filter on the device, so an
+    event the server withholds could never be switched back on there."""
+    admin = register_admin(client)
+    cal = _make_calendar(client, admin)
+    _make_event(client, admin, cal, title="Termin")
+    url = f"/api/local/calendars/{cal}"
+
+    client.put(url, headers=auth(admin), json={"enabled": False})
+    assert _event_titles(client, admin) == ["Termin"]
+    assert _event_titles(client, admin, enabled_only=True) == []
+
+    # Hidden for good is shared state and applies everywhere.
+    client.put(url, headers=auth(admin), json={"enabled": True, "sidebar_hidden": True})
+    assert _event_titles(client, admin) == []
+    assert _event_titles(client, admin, enabled_only=True) == []
+
+
+def test_owner_hiding_a_calendar_does_not_hide_it_from_recipients(client):
+    admin = register_admin(client)
+    b_id, b_tok = create_user(client, admin, "bob")
+    cal = _make_calendar(client, admin)
+    _make_event(client, admin, cal, title="Geteilt")
+    client.post(f"/api/local/calendars/{cal}/shares", headers=auth(admin),
+                json={"user_id": b_id, "permission": "read"})
+    client.put(f"/api/local/calendars/{cal}", headers=auth(admin),
+               json={"enabled": False, "sidebar_hidden": True})
+
+    assert _event_titles(client, admin, enabled_only=True) == []
+    assert _event_titles(client, b_tok, enabled_only=True) == ["Geteilt"]
+    seen = client.get("/api/local/calendars", headers=auth(b_tok)).json()[0]
+    assert seen["enabled"] is True and seen["sidebar_hidden"] is False

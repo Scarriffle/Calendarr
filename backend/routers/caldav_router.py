@@ -290,7 +290,15 @@ def get_events(
     end: str = Query(...),
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
+    enabled_only: bool = False,
 ):
+    """Events of every source, merged.
+
+    ``sidebar_hidden`` ("hide permanently") applies to every client.
+    ``enabled`` is only the web UI's checkbox, so only the web asks for it: the
+    apps keep their own per-device checkbox, and events withheld here could
+    never be switched back on there.
+    """
     from datetime import datetime, timezone
 
     try:
@@ -318,7 +326,7 @@ def get_events(
 
     for account in accounts:
         for calendar in account.calendars:
-            if not calendar.enabled or calendar.sidebar_hidden:
+            if calendar.sidebar_hidden or (enabled_only and not calendar.enabled):
                 continue
             try:
                 events = caldav_client.fetch_events(
@@ -353,10 +361,16 @@ def get_events(
         db.query(models.LocalCalendar)
         .filter(
             models.LocalCalendar.id.in_(readable_ids),
-            models.LocalCalendar.enabled == True,
         )
         .all()
     ) if readable_ids else []
+    # Both flags are the owner's own view and must not hide a shared calendar
+    # from the people it is shared with.
+    local_calendars = [
+        c for c in local_calendars
+        if c.user_id != current_user.id
+        or not (c.sidebar_hidden or (enabled_only and not c.enabled))
+    ]
     name_cache = {u.id: (u.display_name or u.username) for u in db.query(models.User).all()}
     # A personal calendar shared WITH the current user is relabelled under the
     # owner's name (so Guido's "Persönlich" reads as "Guido" for his mum) and
@@ -440,11 +454,13 @@ def get_events(
         db.query(models.ICalSubscription)
         .filter(
             models.ICalSubscription.user_id == current_user.id,
-            models.ICalSubscription.enabled == True,
+            models.ICalSubscription.sidebar_hidden.isnot(True),
         )
         .all()
     )
     for sub in ical_subs:
+        if enabled_only and not sub.enabled:
+            continue
         try:
             _refresh_if_needed(sub, db)
             all_events.extend(get_events_for_subscription(sub, start_dt, end_dt, db))
@@ -469,7 +485,8 @@ def get_events(
     )
     for g_acc in google_accounts:
         try:
-            g_events, g_errors = get_google_events(g_acc, start_dt, end_dt, db)
+            g_events, g_errors = get_google_events(
+                g_acc, start_dt, end_dt, db, enabled_only=enabled_only)
             all_events.extend(g_events)
             sync_errors.extend(g_errors)
         except Exception as exc:
@@ -489,7 +506,8 @@ def get_events(
     )
     for ha_acc in ha_accounts:
         try:
-            ha_events, ha_errors = get_ha_events(ha_acc, start_dt, end_dt, db)
+            ha_events, ha_errors = get_ha_events(
+                ha_acc, start_dt, end_dt, db, enabled_only=enabled_only)
             all_events.extend(ha_events)
             sync_errors.extend(ha_errors)
         except Exception as exc:
@@ -516,6 +534,7 @@ def search_events(
     q: str = Query(..., min_length=2, max_length=120),
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
+    enabled_only: bool = False,
 ):
     """Search title, location and notes across every source the calendar shows.
 
@@ -531,6 +550,7 @@ def search_events(
         (now + timedelta(days=SEARCH_DAYS_AHEAD)).isoformat(),
         db,
         current_user,
+        enabled_only=enabled_only,
     )
     needle = q.strip().casefold()
     hits = [

@@ -93,8 +93,9 @@ def _cal_dict(cal: models.LocalCalendar, *, owned: bool = True,
         "name": shared_by if (not owned and shared_by is not None) else cal.name,
         # A recipient's own colour for a shared calendar wins over the owner's.
         "color": color_override or cal.color,
-        "enabled": cal.enabled,
-        "sidebar_hidden": bool(cal.sidebar_hidden),
+        # The owner's own view settings, meaningless to a recipient.
+        "enabled": cal.enabled if owned else True,
+        "sidebar_hidden": bool(cal.sidebar_hidden) and owned,
         # A recipient's own choice wins over the owner's flag.
         "reminders_enabled": bool(cal.reminders_enabled)
         if reminders_override is None else reminders_override,

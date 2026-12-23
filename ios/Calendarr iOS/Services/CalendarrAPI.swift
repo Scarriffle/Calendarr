@@ -493,7 +493,7 @@ class CalendarrAPI {
         for acc in accounts {
             let email = acc["email"] as? String ?? "Google"
             let cals = acc["calendars"] as? [[String: Any]] ?? []
-            for cal in cals where (cal["enabled"] as? Bool ?? true) {
+            for cal in cals where !(cal["sidebar_hidden"] as? Bool ?? false) {
                 if let id = cal["id"] as? Int, let name = cal["name"] as? String {
                     let color = cal["color"] as? String ?? "#4285f4"
                     result.append((email, id, name, color))
@@ -526,7 +526,7 @@ class CalendarrAPI {
         for acc in accounts {
             let aName = acc["name"] as? String ?? "Home Assistant"
             let cals = acc["calendars"] as? [[String: Any]] ?? []
-            for cal in cals where (cal["enabled"] as? Bool ?? true) {
+            for cal in cals where !(cal["sidebar_hidden"] as? Bool ?? false) {
                 if let id = cal["id"] as? Int, let name = cal["name"] as? String {
                     let color = cal["color"] as? String ?? "#46bdc6"
                     result.append((aName, id, name, color))
@@ -563,8 +563,8 @@ class CalendarrAPI {
 
     /// Toggle a calendar's server-side visibility. Mirrors the web: hiding sets
     /// `enabled=false, sidebar_hidden=true` (server then omits its events);
-    /// showing sets `enabled=true, sidebar_hidden=false`. Only CalDAV / Google /
-    /// Home Assistant have this flag; `local` / `ical` are a no-op.
+    /// showing sets `enabled=true, sidebar_hidden=false`. For `local` only the
+    /// calendar's owner may do this.
     func setCalendarSidebarHidden(source: String, calendarId: Int, hidden: Bool) async throws {
         let path: String
         switch source {
@@ -572,6 +572,7 @@ class CalendarrAPI {
         case "google":        path = "/api/google/calendars/\(calendarId)"
         case "homeassistant": path = "/api/homeassistant/calendars/\(calendarId)"
         case "ical":          path = "/api/ical/subscriptions/\(calendarId)"
+        case "local":         path = "/api/local/calendars/\(calendarId)"
         default:              return
         }
         _ = try await request(path, method: "PUT",

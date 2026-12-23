@@ -416,8 +416,9 @@ def update_calendar(
 
 # ── Events ───────────────────────────────────────────────
 
-def get_google_events(account: models.GoogleAccount, start_dt: datetime, end_dt: datetime, db: Session) -> tuple:
-    """Fetch events from all enabled Google calendars for an account.
+def get_google_events(account: models.GoogleAccount, start_dt: datetime, end_dt: datetime, db: Session,
+                      *, enabled_only: bool = False) -> tuple:
+    """Fetch events from all visible Google calendars for an account.
 
     Returns (events, errors) — errors is a list of
     {"source": "google", "name": ..., "message": ...} dicts for any
@@ -433,7 +434,7 @@ def get_google_events(account: models.GoogleAccount, start_dt: datetime, end_dt:
         # (and preserve that calendar's cached events instead of wiping it).
         logger.error("Token refresh failed for Google account %s: %s", account.email, exc)
         for gcal in account.calendars:
-            if not gcal.enabled or gcal.sidebar_hidden:
+            if gcal.sidebar_hidden or (enabled_only and not gcal.enabled):
                 continue
             if _is_system_calendar(gcal.cal_id):
                 continue
@@ -446,7 +447,7 @@ def get_google_events(account: models.GoogleAccount, start_dt: datetime, end_dt:
         return all_events, errors
 
     for gcal in account.calendars:
-        if not gcal.enabled or gcal.sidebar_hidden:
+        if gcal.sidebar_hidden or (enabled_only and not gcal.enabled):
             continue
         if _is_system_calendar(gcal.cal_id):
             continue

@@ -540,7 +540,7 @@ class CalendarViewModel @Inject constructor(
 
     /**
      * Reconcile the local **banished** set with the server's per-calendar
-     * `sidebar_hidden` flags for external calendars (CalDAV / Google / HA).
+     * `sidebar_hidden` flags.
      * Returns `true` if the set changed, so the caller can force a refetch — a
      * calendar re-enabled on the web has NO events in the cache (the server
      * excludes a hidden calendar's events entirely).
@@ -568,6 +568,10 @@ class CalendarViewModel @Inject constructor(
         caldav.forEach { acc -> acc.calendars?.forEach { apply("caldav", it.id, it.sidebarHidden) } }
         google.forEach { acc -> acc.calendars?.forEach { apply("google", it.id, it.sidebarHidden) } }
         ha.forEach { acc -> acc.calendars?.forEach { apply("homeassistant", it.id, it.sidebarHidden) } }
+        ical.forEach { apply("ical", it.id, it.sidebarHidden) }
+        // The flag of a calendar shared with this user belongs to its owner;
+        // hiding such a calendar stays per device.
+        local.filter { it.owned }.forEach { apply("local", it.id, it.sidebarHidden) }
 
         // Reminders were only ever pushed app -> server, so a mute set on the
         // web or on iOS never arrived here.
@@ -582,7 +586,8 @@ class CalendarViewModel @Inject constructor(
         google.forEach { acc -> acc.calendars?.forEach { applyReminders("google", it.id, it.remindersEnabled) } }
         ha.forEach { acc -> acc.calendars?.forEach { applyReminders("homeassistant", it.id, it.remindersEnabled) } }
 
-        val banishedChanged = banished != settingsStore.banishedCalendarKeys
+        // Against the state, not the store: the accounts screen writes the store.
+        val banishedChanged = banished != _state.value.banishedKeys
         val mutedChanged = muted != settingsStore.reminderDisabledCalendarKeys
         if (!banishedChanged && !mutedChanged) return false
         if (banishedChanged) settingsStore.banishedCalendarKeys = banished
@@ -700,8 +705,8 @@ class CalendarViewModel @Inject constructor(
 
     /**
      * Banish ("permanently hide") a calendar, or lift the banish. Unlike the
-     * quick-hide, this DOES sync to the server (`sidebar_hidden`/`enabled`) for
-     * external calendars, matching iOS. Banishing also clears any local
+     * quick-hide, this DOES sync to the server (`sidebar_hidden`/`enabled`),
+     * except for local calendars shared by someone else. Banishing also clears any local
      * quick-hide flag for the same key (redundant once banished).
      */
     fun setCalendarBanished(key: String, banished: Boolean) {
@@ -719,9 +724,13 @@ class CalendarViewModel @Inject constructor(
         val parts = key.split(":")
         val source = parts.getOrNull(0)
         val id = parts.getOrNull(1)?.toIntOrNull()
-        if (source != null && id != null && source in listOf("caldav", "google", "homeassistant")) {
+        if (source != null && id != null && source in listOf("caldav", "google", "homeassistant", "ical", "local")) {
             viewModelScope.launch {
-                runCatching { repository.setCalendarSidebarHidden(source, id, banished) }
+                runCatching {
+                    if (source != "local" || repository.getLocalCalendars().any { it.id == id && it.owned }) {
+                        repository.setCalendarSidebarHidden(source, id, banished)
+                    }
+                }
                     .onFailure { e -> _state.update { it.copy(error = e.message ?: "Fehler beim Speichern") } }
                 // Un-banishing re-enables the calendar on the server, but its
                 // events were excluded while hidden — force a refetch so they
